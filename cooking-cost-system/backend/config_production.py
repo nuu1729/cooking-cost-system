@@ -81,8 +81,7 @@ class ProductionConfig(Config):
 
     接続文字列形式: cloudflare_d1://{account_id}:{api_token}@{database_id}
     （sqlalchemy-cloudflare-d1 の仕様。#171 spike で batch 原子性・クエリパターンの
-    動作を検証済み。ただし ORM の session.commit() は D1 上で複数行更新に対する
-    原子性を持たないため、cascade.py の書き込みは batch API を直接呼ぶ別経路を使う）。
+    動作を検証済み。session.commit() を原子的にするため、接続は api/d1.py で差し替える）。
 
     ⚠️ api_token を URI から除外することはできない。sqlalchemy-cloudflare-d1 の
     create_connect_args() が api_token を URI の password フィールドから
@@ -94,8 +93,7 @@ class ProductionConfig(Config):
     ENV = 'production'
     JWT_SECRET = _load_secret('jwt_secret', env_fallback='JWT_SECRET')
     SECRET_KEY = _load_secret('secret_key', env_fallback='SECRET_KEY')
-    # cascade.py が D1 batch API を直接呼ぶ際に使う（SQLALCHEMY_DATABASE_URI とは別に
-    # current_app.config から読めるようにするため、URI 構築時の値をそのまま保持する）
+    # api/d1.py が接続を作る際に使う
     CF_ACCOUNT_ID = _validate_db_component(_require_env('CF_ACCOUNT_ID'), 'CF_ACCOUNT_ID')
     CF_D1_DATABASE_ID = _validate_db_component(_require_env('CF_D1_DATABASE_ID'), 'CF_D1_DATABASE_ID')
     CF_D1_API_TOKEN = _validate_non_empty(

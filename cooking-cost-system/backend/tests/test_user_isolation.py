@@ -3,30 +3,10 @@ from datetime import datetime, timedelta
 
 import pytest
 
-from api.controllers.auth import _generate_token
 from api.database import db
 from api.models.genre import Genre
 from api.models.item import Item, ItemRelation
 from api.models.store import Store
-from api.models.user import User
-from app import create_app
-
-
-@pytest.fixture
-def app(monkeypatch):
-    monkeypatch.setenv('APP_ENV', 'test')
-    app = create_app()
-    with app.app_context():
-        yield app
-        db.session.remove()
-        db.drop_all()
-
-
-def _add_user(name):
-    user = User(username=name, email=f'{name}@example.com', password_hash='x', email_verified=True)
-    db.session.add(user)
-    db.session.commit()
-    return user
 
 
 def _add_item(user, name, item_type, price=100, genre=None, created_at=None):
@@ -53,22 +33,8 @@ def _add_menu(user, prefix, price):
 
 
 @pytest.fixture
-def owner(app):
-    return _add_user('owner')
-
-
-@pytest.fixture
-def other(app):
-    return _add_user('other')
-
-
-@pytest.fixture
-def client(app, owner):
-    """owner としてログイン済みのクライアント。"""
-    token, _, _ = _generate_token(owner.id, app.config['JWT_SECRET'])
-    client = app.test_client()
-    client.environ_base['HTTP_AUTHORIZATION'] = f'Bearer {token}'
-    return client
+def other(add_user):
+    return add_user('other')
 
 
 @pytest.mark.parametrize('path', [
