@@ -105,8 +105,6 @@ check_prerequisites() {
         log_error "python3 が必要です"
         exit 1
     fi
-    # jq は claude-review.yml（CI）で使用するが、このスクリプト自体は不要。
-    # 将来 jq を使う拡張をする場合はここに追加すること。
 }
 
 # URL パーセントエンコード（手動入力パスワードに含まれる特殊文字を DATABASE_URL 用にエスケープ）
