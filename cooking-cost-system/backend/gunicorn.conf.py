@@ -34,6 +34,8 @@ try:
 
     workers = _get_int_env('GUNICORN_WORKERS', 2)
     timeout = _get_int_env('GUNICORN_TIMEOUT', 120)
+    # 1 より大きいと、sync 指定でも Gunicorn が gthread ワーカーに切り替える
+    threads = _get_int_env('GUNICORN_THREADS', 1)
 except ValueError as e:
     print(f'[FATAL] Gunicorn 設定エラー: {e}', file=sys.stderr)
     raise

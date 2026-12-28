@@ -1,0 +1,65 @@
+# Render デプロイ手順（バックエンド）
+
+| 役割 | サービス | 設定ファイル |
+|---|---|---|
+| 画面 | Cloudflare Workers（静的配信） | `frontend/wrangler.toml` |
+| API | Render 無料枠 | `render.yaml`（リポジトリ直下） |
+| データベース | Cloudflare D1 | `backend/wrangler.toml` |
+
+## 無料枠の制限
+
+- 15分アクセスがないと停止し、次のアクセスで起動するまで約1分かかる。その間は画面に案内を表示する。
+- ファイルは再起動やデプロイで消える。アイコンと背景の画像は、R2 へ移行する（#175）まで本番で使わない。
+
+## 初回の設定
+
+### 1. D1 にテーブルを作成する
+
+`backend/` で実行する。
+
+```bash
+npx wrangler d1 migrations apply cooking-cost-db-prod --remote
+```
+
+### 2. D1 用の API トークンを作成する
+
+Cloudflare の「My Profile → API Tokens → Create Token → Create Custom Token」で、
+権限を **Account / D1 / Edit** だけにして作成する。GitHub 用のトークンは使い回さない。
+
+### 3. Render にサービスを作成する
+
+1. Render に GitHub アカウントでログインする。
+2. 「New → Blueprint」でこのリポジトリを選ぶ。`render.yaml` が読み込まれる。
+3. 次の値を入力する。
+
+| 変数 | 値 |
+|---|---|
+| `CF_ACCOUNT_ID` | Cloudflare のアカウント ID |
+| `CF_D1_API_TOKEN` | 手順2のトークン |
+| `CORS_ORIGIN` | 画面の URL（`https://` から。末尾の `/` は付けない） |
+| `FRONTEND_URL` | `CORS_ORIGIN` と同じ |
+| `RESEND_API_KEY` | Resend の API キー |
+| `RESEND_FROM_EMAIL` | 確認メールの送信元アドレス |
+
+`JWT_SECRET` と `SECRET_KEY` は Render が自動で生成する。
+
+Resend の `onboarding@resend.dev` からは、Resend に登録した自分のアドレスにしか送れない。
+ほかの人に確認メールを送るには、独自ドメインを Resend に登録し、そのドメインのアドレスを使う。
+
+### 4. 画面から API に接続する
+
+GitHub の Secrets に `VITE_API_URL` を `https://<Render のサービス名>.onrender.com/api` の形で登録し、
+Deploy ワークフローを再実行する。
+
+## 動作確認
+
+- [ ] `https://<サービス名>.onrender.com/health/detailed` が 200 を返し、`database` が `ok` になる
+- [ ] 画面で登録・ログインでき、食材 → 仕込み → お品を登録できる
+- [ ] 15分以上あけて開くと、起動待ちの案内が出たあとに使える
+- [ ] アクセス元の IP アドレスが正しく取れている（ログイン回数の制限に使う。`app.py` の `ProxyFix` を参照）
+
+## 更新とロールバック
+
+`main` にマージし、CI が通ると自動でデプロイされる。スキーマの変更がある場合は、
+マージする前に D1 へマイグレーションを適用する。
+問題があれば、Render の「Events」から以前のデプロイを選んで「Rollback」を押す。

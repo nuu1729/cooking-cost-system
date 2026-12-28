@@ -1,0 +1,49 @@
+# バックエンド API を Render の無料枠で動かす設定
+# 手順: cooking-cost-system/docs/開発手順書/Renderデプロイ手順.md
+services:
+  - type: web
+    name: cooking-cost-system-api
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    rootDir: cooking-cost-system/backend
+    # main の CI が通ったときだけデプロイする
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - cooking-cost-system/backend/**
+      ignoredPaths:
+        - cooking-cost-system/backend/tests/**
+    # D1 の障害でアプリが再起動を繰り返さないよう、DB に接続しない /health を使う
+    healthCheckPath: /health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: PORT
+        value: "10000"
+      # メモリ 512MB のため 1 プロセスとし、D1 の応答待ちの間はスレッドで並行処理する。
+      # ログイン回数の制限はプロセス内で数えるので、プロセスを増やすと制限が緩くなる。
+      - key: GUNICORN_WORKERS
+        value: "1"
+      - key: GUNICORN_THREADS
+        value: "4"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SECRET_KEY
+        generateValue: true
+      - key: CF_D1_DATABASE_ID
+        value: bc9594a0-8e0e-4068-b93c-99cb640bc2c7 # cooking-cost-db-prod
+      # 以下は Render の画面で入力する
+      - key: CF_ACCOUNT_ID
+        sync: false
+      - key: CF_D1_API_TOKEN
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: RESEND_FROM_EMAIL
+        sync: false
