@@ -3,6 +3,7 @@ from sqlalchemy import or_
 from api.database import db
 from api.models.item import Item, ItemRelation
 from api.utils.response import success, error
+from api.utils.search import contains_text
 from api.utils.auth import require_auth
 from api.utils.audit import log_delete
 from api.utils.japanese import kana_variants
@@ -11,10 +12,6 @@ preps_bp = Blueprint('preps', __name__)
 
 ITEM_TYPE = 2
 ALLOWED_SORT = {'name', 'price', 'created_at'}
-
-
-def _escape_like(s: str) -> str:
-    return s.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
 
 
 # GET /api/preps
@@ -36,7 +33,7 @@ def list_preps():
     q = Item.query.filter_by(item_type=ITEM_TYPE, user_id=g.user_id)
     if name:
         variants = kana_variants(name)
-        q = q.filter(or_(*[Item.name.like(f'%{_escape_like(v)}%') for v in variants]))
+        q = q.filter(or_(*[contains_text(Item.name, v) for v in variants]))
     if genre:
         q = q.filter(Item.genre == genre)
 
@@ -167,7 +164,7 @@ def search_preps():
     query = Item.query.filter_by(item_type=ITEM_TYPE, user_id=g.user_id)
     if q:
         variants = kana_variants(q)
-        query = query.filter(or_(*[Item.name.like(f'%{_escape_like(v)}%') for v in variants]))
+        query = query.filter(or_(*[contains_text(Item.name, v) for v in variants]))
     items = query.order_by(Item.name).limit(limit).all()
     return success([i.to_dict() for i in items])
 
