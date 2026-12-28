@@ -43,6 +43,8 @@ except ValueError as e:
 bind = f"0.0.0.0:{_port}"  # コンテナ内では 0.0.0.0 でバインド（外部公開は docker-compose で 127.0.0.1 に制限）
 accesslog = '-'
 errorlog = '-'
+# 管理用ソケットは使わない（実行ユーザーにホームディレクトリがなく、作成に失敗する）
+control_socket_disable = True
 
 # sync ワーカー（デフォルト）。長時間リクエストが増えた場合は gthread を検討。
 worker_class = os.environ.get('GUNICORN_WORKER_CLASS', 'sync')

@@ -68,8 +68,9 @@ def _delete_old_file(url: Optional[str]):
 
 auth_bp = Blueprint('auth', __name__)
 
-# タイミング攻撃対策：ユーザーが存在しない場合もbcryptを実行するためのダミーハッシュ
-_DUMMY_HASH = bcrypt.hashpw(b'dummy_timing_protection', bcrypt.gensalt(rounds=12)).decode()
+# タイミング攻撃対策：ユーザーが存在しない場合もbcryptを実行するためのダミーハッシュ（rounds=12）。
+# 秘密の値ではない。起動時に計算すると、CPU の少ない環境で起動が数秒遅れるため固定値にする。
+_DUMMY_HASH = '$2b$12$5rRxgJU9cfTEE04Ps/42meisf.8Ha/XWMFHVWtk3sc8FNaBB5Hlam'
 
 
 def _validate_password(password: str) -> str | None:

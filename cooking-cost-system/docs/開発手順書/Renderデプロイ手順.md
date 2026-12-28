@@ -46,6 +46,14 @@ Cloudflare の「My Profile → API Tokens → Create Token → Create Custom To
 Resend の `onboarding@resend.dev` からは、Resend に登録した自分のアドレスにしか送れない。
 ほかの人に確認メールを送るには、独自ドメインを Resend に登録し、そのドメインのアドレスを使う。
 
+独自ドメインを使わない場合は、画面で登録したあと、`backend/` で次を実行して確認済みにする
+（メールアドレスは本人のものか確かめてから実行する）。
+
+```bash
+npx wrangler d1 execute cooking-cost-db-prod --remote \
+  --command "UPDATE users SET email_verified = 1 WHERE email = 'user@example.com'"
+```
+
 ### 4. 画面から API に接続する
 
 GitHub の Secrets に `VITE_API_URL` を `https://<Render のサービス名>.onrender.com/api` の形で登録し、

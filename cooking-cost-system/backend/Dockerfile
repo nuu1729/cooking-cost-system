@@ -52,6 +52,10 @@ COPY --chown=appuser:appuser . .
 # COPY 後に所有者を確実に設定（COPY --chown は既存ディレクトリの所有者を変更しないため）
 RUN chown appuser:appuser logs uploads
 
+# slim イメージの標準ライブラリには .pyc がなく、そのままでは起動のたびに変換が走る。
+# CPU の少ない環境では起動が大幅に遅れるため、ここで作成しておく。
+RUN python -m compileall -q /usr/local/lib/python3.11 /app
+
 USER appuser
 
 # 秘密情報は config_production.py が環境変数（または SECRETS_DIR のファイル）から読み込む。
