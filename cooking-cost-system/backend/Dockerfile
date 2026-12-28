@@ -42,15 +42,15 @@ FROM base AS production
 # marker は空ファイルで実害がないため /tmp に残置する。
 COPY --from=audit /tmp/audit-passed /tmp/audit-passed
 
-# ディレクトリを先に作成（COPY 前に作ることで .dockerignore に logs/uploads が含まれていても
+# ディレクトリを先に作成（COPY 前に作ることで .dockerignore に logs が含まれていても
 # ホストのファイルで上書きされるリスクを防ぐ）
-RUN mkdir -p logs uploads
+RUN mkdir -p logs
 
 # アプリケーションコードをコピー（--chown でファイル所有者を直接指定）
 COPY --chown=appuser:appuser . .
 
 # COPY 後に所有者を確実に設定（COPY --chown は既存ディレクトリの所有者を変更しないため）
-RUN chown appuser:appuser logs uploads
+RUN chown appuser:appuser logs
 
 # slim イメージの標準ライブラリには .pyc がなく、そのままでは起動のたびに変換が走る。
 # CPU の少ない環境では起動が大幅に遅れるため、ここで作成しておく。

@@ -3,10 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { accountStore, AccountInfo } from '../../stores/accountStore';
 import AccountIcon from '../../components/features/AccountIcon';
 import { authApi } from '../../api';
+import { shrinkBackground, shrinkIcon } from '../../utils/image';
 import { toBackendUrl } from '../../utils/url';
 import './AccountPage.scss';
 
-const MAX_FILE_SIZE_MB = 5;
+// 送信前に縮小するので、スマホの写真をそのまま選べる大きさにしている
+const MAX_FILE_SIZE_MB = 20;
 
 const AccountPage: React.FC = () => {
     const [account, setAccount] = useState<AccountInfo>(accountStore.get());
@@ -157,7 +159,7 @@ const AccountPage: React.FC = () => {
         // アイコン画像のアップロード
         if (iconFile) {
             try {
-                const res = await authApi.uploadIcon(iconFile);
+                const res = await authApi.uploadIcon(await shrinkIcon(iconFile));
                 if (res.success && res.data) {
                     accountStore.updateIconUrl(toBackendUrl(res.data.icon_url));
                 }
@@ -174,7 +176,7 @@ const AccountPage: React.FC = () => {
         // 背景画像のアップロード
         if (bgFile) {
             try {
-                const res = await authApi.uploadHomeBg(bgFile);
+                const res = await authApi.uploadHomeBg(await shrinkBackground(bgFile));
                 if (res.success && res.data) {
                     accountStore.updateHomeBgUrl(toBackendUrl(res.data.home_bg_url));
                 }

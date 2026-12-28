@@ -1,4 +1,6 @@
 """D1 への書き込みが、操作ごとに「全部反映」か「何も反映しない」になることを確認する。"""
+import io
+
 import pytest
 
 from api.database import db
@@ -84,3 +86,16 @@ def test_deleted_id_is_not_reused(client, menu):
     assert client.delete(f"/api/foods/{menu['food']}").status_code == 200
     res = client.post('/api/foods', json={'name': '別のお品', 'items': [{'prep_id': menu['prep'], 'amount': 1}]})
     assert res.get_json()['data']['id'] == menu['food'] + 1
+
+
+def test_failed_image_replacement_keeps_the_old_image(d1, client):
+    def upload(content):
+        return client.post('/api/auth/upload-icon', data={'file': (io.BytesIO(content), 'icon.png')})
+
+    old, new = (b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR' + bytes([n]) * 40 for n in (1, 2))
+    url = upload(old).get_json()['data']['icon_url']
+    d1.fail_at_last_statement = True
+    assert upload(new).status_code == 500
+    db.session.remove()
+    assert client.get(url).data == old
+    assert client.get('/api/auth/me').get_json()['data']['icon_url'] == url

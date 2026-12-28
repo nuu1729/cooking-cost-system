@@ -1,9 +1,8 @@
 from flask import Blueprint, request, g, current_app
 from datetime import datetime, timedelta, timezone
-from typing import Optional
+import base64
 import jwt
 import bcrypt
-import os
 import re
 import threading
 import time
@@ -11,6 +10,7 @@ import uuid
 import filetype
 from api.database import db
 from api.models.user import User
+from api.models.user_image import UserImage
 from api.utils.response import success, error
 from api.utils.auth import require_auth
 from api.extensions import limiter
@@ -25,46 +25,8 @@ from api.utils.email import (
 from api.controllers.genres import seed_default_genres
 
 ALLOWED_MIME_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
-MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
-
-def _validate_image(file) -> str | None:
-    filename = file.filename or ''
-    if '.' not in filename or filename.rsplit('.', 1)[1].lower() not in {'jpg', 'jpeg', 'png', 'gif', 'webp'}:
-        return '許可されていないファイル形式です（jpg/png/gif/webp）'
-
-    file.seek(0, 2)
-    size = file.tell()
-    file.seek(0)
-    if size > MAX_FILE_SIZE:
-        return 'ファイルサイズは5MB以下にしてください'
-
-    header = file.read(512)
-    file.seek(0)
-    kind = filetype.guess(header)
-    if kind is None or kind.mime not in ALLOWED_MIME_TYPES:
-        return '画像ファイルを選択してください（ファイルの内容が画像ではありません）'
-
-    return None
-
-def _upload_dir() -> str:
-    base = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    return os.path.join(base, 'uploads')
-
-def _save_file(file, subfolder: str) -> str:
-    ext = file.filename.rsplit('.', 1)[1].lower()
-    filename = f"{uuid.uuid4().hex}.{ext}"
-    save_dir = os.path.join(_upload_dir(), subfolder)
-    os.makedirs(save_dir, exist_ok=True)
-    file.save(os.path.join(save_dir, filename))
-    return f"/uploads/{subfolder}/{filename}"
-
-def _delete_old_file(url: Optional[str]):
-    if not url:
-        return
-    rel = url.lstrip('/')
-    abs_path = os.path.join(_upload_dir(), *rel.split('/')[1:])
-    if os.path.exists(abs_path):
-        os.remove(abs_path)
+# D1 は 1 行 2MB までで、base64 にすると約 1.33 倍になる。画面側で縮小してから送る
+MAX_IMAGE_SIZE = 1024 * 1024
 
 auth_bp = Blueprint('auth', __name__)
 
@@ -380,75 +342,67 @@ def update_password():
     return success(message='パスワードを変更しました')
 
 
+def _upload_image(kind: str, url_field: str):
+    file = request.files.get('file')
+    if not file or not file.filename:
+        return error('VALIDATION_ERROR', '画像ファイルを選択してください')
+    content = file.read(MAX_IMAGE_SIZE + 1)
+    if len(content) > MAX_IMAGE_SIZE:
+        return error('VALIDATION_ERROR', 'ファイルサイズは1MB以下にしてください')
+    file_type = filetype.guess(content)
+    if file_type is None or file_type.mime not in ALLOWED_MIME_TYPES:
+        return error('VALIDATION_ERROR', '画像ファイル（jpg/png/gif/webp）を選択してください')
+
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
+
+    image = UserImage.query.filter_by(user_id=user.id, kind=kind).first()
+    if image is None:
+        image = UserImage(user_id=user.id, kind=kind)
+        db.session.add(image)
+    image.image_key = uuid.uuid4().hex
+    image.mime_type = file_type.mime
+    image.data = base64.b64encode(content).decode()
+    url = f'/uploads/{image.image_key}'
+    setattr(user, url_field, url)
+    db.session.commit()
+    return success({url_field: url})
+
+
+def _delete_image(kind: str, url_field: str, message: str):
+    user = db.session.get(User, g.user_id)
+    if not user:
+        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
+    UserImage.query.filter_by(user_id=user.id, kind=kind).delete()
+    setattr(user, url_field, None)
+    db.session.commit()
+    return success(message=message)
+
+
 # POST /api/auth/upload-icon
 @auth_bp.route('/upload-icon', methods=['POST'])
 @require_auth
 def upload_icon():
-    if 'file' not in request.files:
-        return error('VALIDATION_ERROR', 'file フィールドが必要です')
-    file = request.files['file']
-    if not file or file.filename == '':
-        return error('VALIDATION_ERROR', 'ファイルが選択されていません')
-    img_error = _validate_image(file)
-    if img_error:
-        return error('VALIDATION_ERROR', img_error)
-
-    user = User.query.get(g.user_id)
-    if not user:
-        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
-
-    _delete_old_file(user.icon_url)
-    url = _save_file(file, 'icons')
-    user.icon_url = url
-    db.session.commit()
-    return success({'icon_url': url})
+    return _upload_image('icon', 'icon_url')
 
 
 # POST /api/auth/upload-home-bg
 @auth_bp.route('/upload-home-bg', methods=['POST'])
 @require_auth
 def upload_home_bg():
-    if 'file' not in request.files:
-        return error('VALIDATION_ERROR', 'file フィールドが必要です')
-    file = request.files['file']
-    if not file or file.filename == '':
-        return error('VALIDATION_ERROR', 'ファイルが選択されていません')
-    img_error = _validate_image(file)
-    if img_error:
-        return error('VALIDATION_ERROR', img_error)
-
-    user = User.query.get(g.user_id)
-    if not user:
-        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
-
-    _delete_old_file(user.home_bg_url)
-    url = _save_file(file, 'home_bg')
-    user.home_bg_url = url
-    db.session.commit()
-    return success({'home_bg_url': url})
+    return _upload_image('home_bg', 'home_bg_url')
 
 
 # DELETE /api/auth/upload-icon
 @auth_bp.route('/upload-icon', methods=['DELETE'])
 @require_auth
 def delete_icon():
-    user = User.query.get(g.user_id)
-    if not user:
-        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
-    _delete_old_file(user.icon_url)
-    user.icon_url = None
-    db.session.commit()
-    return success(message='アイコンを削除しました')
+    return _delete_image('icon', 'icon_url', 'アイコンを削除しました')
 
 
 # DELETE /api/auth/upload-home-bg
 @auth_bp.route('/upload-home-bg', methods=['DELETE'])
 @require_auth
 def delete_home_bg():
-    user = User.query.get(g.user_id)
-    if not user:
-        return error('NOT_FOUND', 'ユーザーが見つかりません', 404)
-    _delete_old_file(user.home_bg_url)
-    user.home_bg_url = None
-    db.session.commit()
-    return success(message='背景画像を削除しました')
+    return _delete_image('home_bg', 'home_bg_url', '背景画像を削除しました')

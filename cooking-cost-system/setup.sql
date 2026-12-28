@@ -103,6 +103,20 @@ CREATE TABLE IF NOT EXISTS `memos` (
     CONSTRAINT `fk_memos_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `user_images` (
+    `id`         INT         NOT NULL AUTO_INCREMENT,
+    `user_id`    INT         NOT NULL,
+    `kind`       VARCHAR(20) NOT NULL,
+    `image_key`  VARCHAR(32) NOT NULL,
+    `mime_type`  VARCHAR(50) NOT NULL,
+    `data`       MEDIUMTEXT  NOT NULL,
+    `updated_at` DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_user_image_kind` (`user_id`, `kind`),
+    UNIQUE KEY `uk_image_key` (`image_key`),
+    CONSTRAINT `fk_user_images_user_id` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `revoked_tokens` (
     `id`         INT         NOT NULL AUTO_INCREMENT,
     `jti`        VARCHAR(36) NOT NULL,
