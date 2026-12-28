@@ -1,4 +1,5 @@
 export { default as apiClient } from './client';
+export { fetchAllPages } from './fetchAllPages';
 export { authApi } from './login';
 export { signinApi } from './signin';
 export { userApi } from './user';

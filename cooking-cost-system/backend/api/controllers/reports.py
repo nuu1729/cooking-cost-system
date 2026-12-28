@@ -1,4 +1,4 @@
-from flask import Blueprint, request, Response
+from flask import Blueprint, request, Response, g
 from datetime import datetime, timedelta, timezone
 from sqlalchemy import func
 from api.database import db
@@ -16,16 +16,16 @@ reports_bp = Blueprint('reports', __name__)
 @reports_bp.route('/dashboard', methods=['GET'])
 @require_auth
 def dashboard():
-    total_ingredients = Item.query.filter_by(item_type=1).count()
-    total_preps = Item.query.filter_by(item_type=2).count()
-    total_foods = Item.query.filter_by(item_type=3).count()
+    total_ingredients = Item.query.filter_by(item_type=1, user_id=g.user_id).count()
+    total_preps = Item.query.filter_by(item_type=2, user_id=g.user_id).count()
+    total_foods = Item.query.filter_by(item_type=3, user_id=g.user_id).count()
 
     avg_cost_rate_row = db.session.query(
         func.avg(Item.unit_price)
-    ).filter(Item.item_type == 3).scalar()
+    ).filter(Item.item_type == 3, Item.user_id == g.user_id).scalar()
     avg_cost_rate = round(float(avg_cost_rate_row or 0), 2)
 
-    recent_items = Item.query.order_by(Item.created_at.desc()).limit(5).all()
+    recent_items = Item.query.filter_by(user_id=g.user_id).order_by(Item.created_at.desc()).limit(5).all()
     type_labels = {1: '食材', 2: '仕込み品', 3: 'お品'}
     recent_activity = [{
         'id': item.id,
@@ -53,7 +53,7 @@ def genre_stats():
         func.coalesce(Item.genre, 'other').label('genre'),
         func.count(Item.id).label('count'),
         func.round(func.avg(Item.unit_price), 4).label('avg_unit_price')
-    ).filter(Item.item_type == 1).group_by(
+    ).filter(Item.item_type == 1, Item.user_id == g.user_id).group_by(
         func.coalesce(Item.genre, 'other')
     ).order_by(func.count(Item.id).desc()).all()
 
@@ -74,6 +74,7 @@ def cost_trends():
         func.count(Item.id).label('item_count')
     ).filter(
         Item.item_type == 1,
+        Item.user_id == g.user_id,
         Item.created_at >= since
     ).group_by(func.date(Item.created_at)).order_by(func.date(Item.created_at)).all()
 
@@ -91,7 +92,7 @@ def popular_items():
         Item.item_type,
         func.count(ItemRelation.id).label('usage_count')
     ).join(ItemRelation, Item.id == ItemRelation.child_item_id
-    ).filter(Item.item_type.in_([1, 2])
+    ).filter(Item.item_type.in_([1, 2]), Item.user_id == g.user_id
     ).group_by(Item.id, Item.name, Item.item_type
     ).order_by(func.count(ItemRelation.id).desc()
     ).limit(10).all()
@@ -113,9 +114,9 @@ def export_data():
     type_map = {'ingredients': 1, 'preps': 2, 'foods': 3}
     if export_type == 'summary':
         data = {
-            'totalIngredients': Item.query.filter_by(item_type=1).count(),
-            'totalPreps': Item.query.filter_by(item_type=2).count(),
-            'totalFoods': Item.query.filter_by(item_type=3).count(),
+            'totalIngredients': Item.query.filter_by(item_type=1, user_id=g.user_id).count(),
+            'totalPreps': Item.query.filter_by(item_type=2, user_id=g.user_id).count(),
+            'totalFoods': Item.query.filter_by(item_type=3, user_id=g.user_id).count(),
         }
         if export_format == 'csv':
             output = io.StringIO()
@@ -126,7 +127,7 @@ def export_data():
                             headers={'Content-Disposition': 'attachment; filename=summary.csv'})
         return success(data)
 
-    items = Item.query.filter_by(item_type=type_map[export_type]).all()
+    items = Item.query.filter_by(item_type=type_map[export_type], user_id=g.user_id).all()
     if export_format == 'csv':
         output = io.StringIO()
         w = csv.writer(output)

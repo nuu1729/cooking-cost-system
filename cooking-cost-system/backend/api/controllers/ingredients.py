@@ -52,7 +52,8 @@ def list_ingredients():
         q = q.filter(Item.price <= max_price)
 
     col = getattr(Item, sort_by)
-    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc())
+    # 同じ値の行の順序が揺れるとページ間で重複・欠落するため、id で順序を固定する
+    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc(), Item.id.asc())
 
     total = q.count()
     items = q.offset(offset).limit(limit).all()
@@ -86,7 +87,7 @@ def create_ingredient():
     genre_name = None
     resolved_genre_id = None
     if genre_id is not None:
-        genre_obj = Genre.query.get(genre_id)
+        genre_obj = Genre.query.filter_by(id=genre_id, user_id=g.user_id).first()
         if genre_obj:
             genre_name = genre_obj.name
             resolved_genre_id = genre_obj.id
@@ -187,7 +188,7 @@ def update_ingredient(item_id):
         item.store_id = sid
         item.store = store.name
     if 'genre_id' in body and body['genre_id'] is not None:
-        genre_obj = Genre.query.get(body['genre_id'])
+        genre_obj = Genre.query.filter_by(id=body['genre_id'], user_id=g.user_id).first()
         if genre_obj:
             item.genre_id = genre_obj.id
             item.genre = genre_obj.name
