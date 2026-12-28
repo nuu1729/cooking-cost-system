@@ -236,7 +236,7 @@ def update_prep(item_id):
         ingredient_ids = [i.get('ingredient_id') for i in items_list]
         ingredients = {
             ing.id: ing for ing in
-            Item.query.filter(Item.id.in_(ingredient_ids), Item.item_type == 1).all()
+            Item.query.filter(Item.id.in_(ingredient_ids), Item.item_type == 1, Item.user_id == g.user_id).all()
         }
         for ing_id in ingredient_ids:
             if ing_id not in ingredients:

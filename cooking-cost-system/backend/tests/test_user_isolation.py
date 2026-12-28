@@ -120,6 +120,27 @@ def test_other_users_genre_is_not_used(client, owner, other):
     assert updated['genre_id'] is None
 
 
+@pytest.mark.parametrize('base,child_key,child_type', [
+    ('/api/preps', 'ingredient_id', 1),
+    ('/api/foods', 'prep_id', 2),
+])
+def test_other_users_item_cannot_be_used(client, owner, other, base, child_key, child_type):
+    """他ユーザーの食材・仕込みは、登録でも更新でも材料に指定できない。"""
+    own = _add_item(owner, '自分の材料', child_type)
+    foreign = _add_item(other, '他人の材料', child_type, price=9999)
+
+    def body(child):
+        return {'name': '品', 'quantity': 1, 'unit': 'g', 'items': [{child_key: child.id, 'amount': 1}]}
+
+    assert client.post(base, json=body(foreign)).status_code == 400
+
+    created = client.post(base, json=body(own))
+    assert created.status_code == 201
+    url = f"{base}/{created.get_json()['data']['id']}"
+    assert client.put(url, json=body(foreign)).status_code == 400
+    assert client.get(url).get_json()['data']['price'] == 100
+
+
 @pytest.mark.parametrize('path,item_type', [
     ('/api/ingredients', 1),
     ('/api/preps', 2),
