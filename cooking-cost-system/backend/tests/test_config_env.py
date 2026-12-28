@@ -55,6 +55,15 @@ def test_production_reads_secret_key_from_file_only(tmp_path):
     assert result.stdout.startswith('from-file ')
 
 
+def test_production_strips_surrounding_whitespace(tmp_path):
+    names = list(PRODUCTION_ENV)
+    result = _load(
+        f'from config_production import ProductionConfig as C;print([getattr(C, n) for n in {names}])',
+        tmp_path, **{name: f'\t{value} \n' for name, value in PRODUCTION_ENV.items()})
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == str(list(PRODUCTION_ENV.values()))
+
+
 def test_staging_does_not_require_database_url(tmp_path):
     result = _load('import config_staging', tmp_path,
                    SECRET_KEY='secret', DATABASE_URL_STAGING='sqlite:///:memory:')
@@ -66,6 +75,7 @@ def test_staging_does_not_require_database_url(tmp_path):
     ('config_development', {'DATABASE_URL': 'sqlite:///:memory:'}, 'SECRET_KEY'),
     ('config_staging', {'SECRET_KEY': 'secret'}, 'DATABASE_URL_STAGING'),
     ('config_production', {**PRODUCTION_ENV, 'SECRET_KEY': ''}, 'SECRET_KEY'),
+    ('config_production', {**PRODUCTION_ENV, 'CF_D1_API_TOKEN': ' \n'}, 'CF_D1_API_TOKEN'),
 ])
 def test_missing_required_variable_fails(tmp_path, module, env, missing):
     result = _load(f'import {module}', tmp_path, **env)
