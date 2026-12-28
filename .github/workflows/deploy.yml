@@ -17,24 +17,19 @@ jobs:
       contents: read  # テストジョブに最低限の権限を明示（リポジトリのデフォルトが read-write でも安全）
 
   # ─────────────────────────────────────────
-  # フロントエンド: Cloudflare Pages
+  # フロントエンド: Cloudflare Workers の静的配信（設定は frontend/wrangler.toml）
   #
-  # 【初回セットアップ — 実行前にユーザーが手動で行う必要あり】
-  # 1. Cloudflare ダッシュボード → Workers & Pages → "Create a project"
-  # 2. "Direct Upload" を選択（GitHub 連携ではなく CI/CD 経由でデプロイするため）
-  # 3. プロジェクト名: cooking-cost-system
-  # 4. GitHub Secrets に以下を登録:
-  #    - CLOUDFLARE_API_TOKEN  : Cloudflare API トークン（Cloudflare Pages 編集権限）
-  #    - CLOUDFLARE_ACCOUNT_ID : Cloudflare ダッシュボードの右サイドバーに表示される ID
-  #    - VITE_API_URL          : 本番 API URL（例: https://api.yourdomain.com）
+  # GitHub Secrets に以下を登録しておくこと:
+  #    - CLOUDFLARE_API_TOKEN  : Cloudflare API トークン（Workers Scripts の編集権限）
+  #    - CLOUDFLARE_ACCOUNT_ID : Cloudflare のアカウント ID
+  #    - VITE_API_URL          : 本番 API の URL（例: https://api.example.com/api）
   # ─────────────────────────────────────────
   deploy-frontend:
-    name: Deploy Frontend → Cloudflare Pages
+    name: Deploy Frontend → Cloudflare Workers
     runs-on: ubuntu-latest
     needs: [test]  # フロント・バック両テスト通過後にのみデプロイ（API 破壊的変更の保護）
     permissions:
       contents: read
-      deployments: write  # Cloudflare Pages のデプロイステータスを GitHub に反映するため
     defaults:
       run:
         working-directory: cooking-cost-system
@@ -57,12 +52,11 @@ jobs:
           # 本番 API エンドポイント。Vite はビルド時に VITE_* 変数をバンドルに埋め込む
           VITE_API_URL: ${{ secrets.VITE_API_URL }}
 
-      - name: Cloudflare Pages にデプロイ
+      - name: Cloudflare Workers にデプロイ
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           # uses ステップには defaults.run.working-directory が効かないため、
-          # dist/ はリポジトリルートからの相対パスで指定する
-          command: pages deploy cooking-cost-system/frontend/dist --project-name=cooking-cost-system --branch=main
-          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          # 設定ファイルはリポジトリルートからの相対パスで指定する
+          command: deploy --config cooking-cost-system/frontend/wrangler.toml
