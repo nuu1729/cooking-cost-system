@@ -11,7 +11,8 @@ _DB_COMPONENT_RE = re.compile(r'[A-Za-z0-9_.-]+')
 
 
 def _require_env(name: str) -> str:
-    val = os.environ.get(name)
+    # 管理画面への貼り付けで前後に入った空白・タブ・改行は、見えないまま接続エラーになるため除く
+    val = os.environ.get(name, '').strip()
     if not val:
         raise RuntimeError(f'本番環境では {name} 環境変数の設定が必要です')
     return val
