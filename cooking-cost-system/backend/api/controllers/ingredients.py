@@ -5,6 +5,7 @@ from api.models.item import Item, ItemRelation
 from api.models.store import Store
 from api.models.genre import Genre
 from api.utils.response import success, error
+from api.utils.search import contains_text
 from api.utils.auth import require_auth
 from api.utils.japanese import kana_variants
 from api.utils.audit import log_delete
@@ -13,10 +14,6 @@ ingredients_bp = Blueprint('ingredients', __name__)
 
 ITEM_TYPE = 1
 ALLOWED_SORT = {'name', 'price', 'unit_price', 'store', 'created_at', 'updated_at'}
-
-
-def _escape_like(s: str) -> str:
-    return s.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
 
 
 # GET /api/ingredients
@@ -41,9 +38,9 @@ def list_ingredients():
     q = Item.query.filter_by(item_type=ITEM_TYPE, user_id=g.user_id)
     if name:
         variants = kana_variants(name)
-        q = q.filter(or_(*[Item.name.like(f'%{_escape_like(v)}%') for v in variants]))
+        q = q.filter(or_(*[contains_text(Item.name, v) for v in variants]))
     if store:
-        q = q.filter(Item.store.like(f'%{_escape_like(store)}%'))
+        q = q.filter(contains_text(Item.store, store))
     if genre:
         q = q.filter(Item.genre == genre)
     if min_price is not None:
@@ -115,7 +112,7 @@ def search_ingredients():
     items = Item.query.filter(
         Item.item_type == ITEM_TYPE,
         Item.user_id == g.user_id,
-        or_(*[Item.name.like(f'%{_escape_like(v)}%') for v in variants])
+        or_(*[contains_text(Item.name, v) for v in variants])
     ).order_by(Item.name.asc()).limit(20).all()
     return success([i.to_dict() for i in items], count=len(items))
 

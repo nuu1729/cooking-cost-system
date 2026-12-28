@@ -2,6 +2,7 @@ from flask import Blueprint, request, g
 from api.database import db
 from api.models.item import Item, ItemRelation
 from api.utils.response import success, error
+from api.utils.search import contains_text
 from api.utils.auth import require_auth
 from api.utils.audit import log_delete
 
@@ -9,10 +10,6 @@ foods_bp = Blueprint('foods', __name__)
 
 ITEM_TYPE = 3
 ALLOWED_SORT = {'name', 'price', 'created_at'}
-
-
-def _escape_like(s: str) -> str:
-    return s.replace('\\', '\\\\').replace('%', '\\%').replace('_', '\\_')
 
 
 # GET /api/foods
@@ -32,7 +29,7 @@ def list_foods():
 
     q = Item.query.filter_by(item_type=ITEM_TYPE, user_id=g.user_id)
     if name:
-        q = q.filter(Item.name.like(f'%{_escape_like(name)}%'))
+        q = q.filter(contains_text(Item.name, name))
 
     col = getattr(Item, sort_by)
     # 同じ値の行の順序が揺れるとページ間で重複・欠落するため、id で順序を固定する
