@@ -1,8 +1,7 @@
 import os
 import secrets
 
-# config.py の class Config がモジュール import 時に _require_env() を評価するため、
-# pytest のテスト収集前にダミー値を設定して RuntimeError を回避する。
-# 実際の値は使用されない（validate_cors_origins は Config インスタンスに依存しない）。
+# create_app() が読み込む config_development.py は import 時に必須の環境変数を検証するため、
+# テスト用の値を設定しておく。
 os.environ.setdefault('SECRET_KEY', secrets.token_hex(32))
 os.environ.setdefault('DATABASE_URL', 'sqlite:///:memory:')
