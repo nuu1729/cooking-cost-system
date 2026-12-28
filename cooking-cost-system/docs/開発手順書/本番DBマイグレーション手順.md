@@ -1,5 +1,35 @@
 # 本番 DB マイグレーション手順
 
+## Cloudflare D1（移行先）
+
+スキーマは `backend/d1/migrations/` の連番 SQL で管理し、適用済みかどうかは wrangler が記録する。
+コマンドは `backend/` で実行する。
+
+```bash
+# 1. マイグレーションを作成
+npx wrangler d1 migrations create cooking-cost-db-prod add_xxx
+
+# 2. ローカルの D1 で確認
+npx wrangler d1 migrations apply cooking-cost-db-staging --local
+
+# 3. ステージングに適用して動作を確認
+npx wrangler d1 migrations apply cooking-cost-db-staging --remote
+
+# 4. 本番をバックアップしてから適用（出力ファイルはコミットしない）
+npx wrangler d1 export cooking-cost-db-prod --remote --output=../backups/before-migration.sql
+npx wrangler d1 migrations apply cooking-cost-db-prod --remote
+```
+
+- 適用済みのファイルは編集せず、新しい連番のファイルを追加する。
+- モデルも同時に変更する。`tests/test_d1_migrations.py` がモデルとの不一致を検出する。
+- ローカル開発用の MySQL は、引き続き `setup.sql` を使う。スキーマを変えるときは両方を更新する。
+
+---
+
+## MySQL（旧 VPS 構成）
+
+以下は VPS 上の MySQL を使う場合の手順。
+
 | 項目 | 内容 |
 |---|---|
 | 対象 DB | MySQL 8.0（Hetzner VPS 上の Docker コンテナ） |

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from datetime import datetime
+
 from api.database import db
 from api.models.item import Item, ItemRelation
 
@@ -70,6 +72,18 @@ def _d1_batch_execute(statements: list[tuple[str, list]]) -> None:
         raise RuntimeError(f'D1 batch error: {message}')
 
 
+def _item_cost_update(item_id: int, price: float, unit_price: float) -> tuple[str, list]:
+    """原価の UPDATE 文を組み立てる。
+
+    ORM を経由しないため onupdate が効かず、D1 には ON UPDATE CURRENT_TIMESTAMP もない。
+    updated_at はここで明示的に更新する。
+    """
+    return (
+        'UPDATE items SET price = ?, unit_price = ?, updated_at = ? WHERE id = ?',
+        [price, unit_price, datetime.utcnow().isoformat(), item_id],
+    )
+
+
 def _recalculate_prep(
     prep_id: int,
     statements: list[tuple[str, list]] | None = None,
@@ -113,7 +127,7 @@ def _recalculate_prep(
     total_cost = round(total_cost, 2)
     unit_price = round(total_cost / float(prep.quantity), 4)
     if statements is not None:
-        statements.append(('UPDATE items SET price = ?, unit_price = ? WHERE id = ?', [total_cost, unit_price, prep.id]))
+        statements.append(_item_cost_update(prep.id, total_cost, unit_price))
         if overrides is not None:
             overrides[prep.id] = unit_price
     else:
@@ -160,7 +174,7 @@ def _recalculate_dish(
     total_cost = round(total_cost, 2)
     unit_price = round(total_cost / float(dish.quantity), 4)
     if statements is not None:
-        statements.append(('UPDATE items SET price = ?, unit_price = ? WHERE id = ?', [total_cost, unit_price, dish.id]))
+        statements.append(_item_cost_update(dish.id, total_cost, unit_price))
     else:
         dish.price = total_cost
         dish.unit_price = unit_price

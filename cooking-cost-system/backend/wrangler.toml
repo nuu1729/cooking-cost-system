@@ -1,0 +1,16 @@
+# D1 のマイグレーション管理用の設定（Worker のデプロイには使わない）
+# database_id は識別子であり機密情報ではない。API トークンはここに書かないこと。
+name = "cooking-cost-system"
+compatibility_date = "2026-12-01"
+
+[[d1_databases]]
+binding = "DB_PROD"
+database_name = "cooking-cost-db-prod"
+database_id = "bc9594a0-8e0e-4068-b93c-99cb640bc2c7"
+migrations_dir = "d1/migrations"
+
+[[d1_databases]]
+binding = "DB_STAGING"
+database_name = "cooking-cost-db-staging"
+database_id = "a3282dd9-37ba-4739-87cb-829c10875ad3"
+migrations_dir = "d1/migrations"
