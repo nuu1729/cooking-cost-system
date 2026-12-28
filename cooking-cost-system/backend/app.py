@@ -54,7 +54,7 @@ def create_app():
     else:
         # development および test は DevelopmentConfig を使用
         # test は CI/ローカルテスト用途のみ想定し、専用 Config クラスは持たない
-        app.config.from_object('config.DevelopmentConfig')
+        app.config.from_object('config_development.DevelopmentConfig')
 
     is_production = (env == 'production')
 
