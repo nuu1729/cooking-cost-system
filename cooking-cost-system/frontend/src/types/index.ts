@@ -29,6 +29,7 @@ export interface ApiResponse<T = any> {
     data?: T;
     message?: string;
     error?: string;
+    count?: number; // 一覧APIのみ: ページ分割前の総件数
     timestamp: string;
 }
 

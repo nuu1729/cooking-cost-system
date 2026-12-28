@@ -35,7 +35,8 @@ def list_foods():
         q = q.filter(Item.name.like(f'%{_escape_like(name)}%'))
 
     col = getattr(Item, sort_by)
-    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc())
+    # 同じ値の行の順序が揺れるとページ間で重複・欠落するため、id で順序を固定する
+    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc(), Item.id.asc())
     total = q.count()
     items = q.offset(offset).limit(limit).all()
     return success([i.to_dict() for i in items], count=total)
@@ -137,7 +138,7 @@ def create_food():
 @require_auth
 def profit_stats():
     limit = min(request.args.get('limit', 10, type=int), 50)
-    items = Item.query.filter_by(item_type=ITEM_TYPE).order_by(Item.unit_price.asc()).limit(limit).all()
+    items = Item.query.filter_by(item_type=ITEM_TYPE, user_id=g.user_id).order_by(Item.unit_price.asc()).limit(limit).all()
     return success([i.to_dict() for i in items])
 
 

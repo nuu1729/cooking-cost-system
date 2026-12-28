@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { dishApi } from '@/api';
+import { dishApi, fetchAllPages } from '@/api';
 import './CalculatorPage.scss';
 
 // ── 判定型 ──────────────────────────────────────────────
@@ -90,7 +90,7 @@ const CalculatorPage: React.FC = () => {
 
     // お品一覧取得
     useEffect(() => {
-        dishApi.getAll({ sortBy: 'name', sortOrder: 'ASC' })
+        fetchAllPages(page => dishApi.getAll({ sortBy: 'name', sortOrder: 'ASC', ...page }))
             .then(res => {
                 if (res.success && res.data) {
                     setDishes(res.data.map((d: any) => ({

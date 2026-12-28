@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ingredientApi } from '@/api';
+import { ingredientApi, fetchAllPages } from '@/api';
 import { Ingredient } from '../../types';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/button';
@@ -46,11 +46,12 @@ const SearchIngredientPage: React.FC = () => {
         }
         setIsLoading(true);
         try {
-            const response = await ingredientApi.getAll({
+            const response = await fetchAllPages(page => ingredientApi.getAll({
                 name: filters.name,
                 sortBy: filters.isLowestPrice ? 'unit_price' : 'created_at',
-                sortOrder: 'ASC'
-            });
+                sortOrder: 'ASC',
+                ...page
+            }));
             if (response.success && response.data) {
                 setResults(response.data);
             }
