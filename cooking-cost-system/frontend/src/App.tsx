@@ -1,8 +1,10 @@
 import React, { Suspense, useEffect, useState } from 'react';
+import { Toaster } from 'react-hot-toast';
 import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import Layout from './components/common/Layout';
 import { authApi } from './api';
 import { accountStore } from './stores/accountStore';
+import { toastConfig } from './hooks/useToast';
 import { toBackendUrl } from './utils/url';
 
 // Pages
@@ -67,6 +69,7 @@ const App: React.FC = () => {
 
     return (
         <Suspense fallback={<div className="flex items-center justify-center min-h-screen bg-slate-900 text-white">読み込み中...</div>}>
+            <Toaster {...toastConfig} />
             <Routes>
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/signup" element={<SignupPage />} />

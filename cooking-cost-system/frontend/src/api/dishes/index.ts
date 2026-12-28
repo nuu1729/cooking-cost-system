@@ -49,7 +49,7 @@ export const dishApi = {
 
     // 料理削除
     delete: async (id: number): Promise<ApiResponse<void>> => {
-        const response = await apiClient.delete(`/foods/${id}`);
+        const response = await apiClient.delete(`/foods/${id}`, { skipErrorToast: true });
         return response.data;
     },
 

@@ -166,7 +166,7 @@ const AddIngredientPage: React.FC = () => {
                 toast.error(res.message || '購入先の追加に失敗しました');
             }
         } catch {
-            toast.error('購入先の追加に失敗しました');
+            // エラーは API クライアントが通知する
         } finally {
             setIsCreatingStore(false);
         }
@@ -187,7 +187,7 @@ const AddIngredientPage: React.FC = () => {
                 toast.error(res.message || 'ジャンルの追加に失敗しました');
             }
         } catch {
-            toast.error('ジャンルの追加に失敗しました');
+            // エラーは API クライアントが通知する
         } finally {
             setIsCreatingGenre(false);
         }
@@ -230,9 +230,7 @@ const AddIngredientPage: React.FC = () => {
             } else {
                 toast.error(response.message || '登録に失敗しました');
             }
-        } catch (error: any) {
-            const msg = (error as any)?.response?.data?.message || '登録に失敗しました';
-            toast.error(msg);
+        } catch (error) {
             console.error('Registration failed:', error);
         } finally {
             setIsSubmitting(false);

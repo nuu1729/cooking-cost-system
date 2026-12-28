@@ -2,6 +2,13 @@ import axios, { AxiosResponse, AxiosError } from 'axios';
 import toast from 'react-hot-toast';
 import { trackSlowRequests } from './slowRequests';
 
+declare module 'axios' {
+    interface AxiosRequestConfig {
+        /** 画面側でエラーを表示するため、共通のエラー通知を出さない */
+        skipErrorToast?: boolean;
+    }
+}
+
 // APIベースURL設定
 if (import.meta.env.PROD && !import.meta.env.VITE_API_URL) {
     console.warn('[client] VITE_API_URL が設定されていません。本番環境では必ず設定してください。');
@@ -90,21 +97,21 @@ apiClient.interceptors.response.use(
         });
         
         const url = error.config?.url ?? '';
-        // login/register はページ側でエラーを処理するため除外
-        // auth/me・auth/status はApp起動時のセッション復元呼び出しのため除外（App.tsx の catch で処理）
-        const isLoginOrRegister = url.includes('auth/login') || url.includes('auth/register')
-            || url.includes('auth/verify-email') || url.includes('auth/resend-verification');
-        const isSessionCheck = url.includes('auth/me') || url.includes('auth/status');
+        // ログイン前の操作と、起動時のセッション確認（App.tsx で処理）では、ログイン画面へ移動しない
+        const isPublicOrSessionCheck = ['login', 'register', 'verify-email', 'resend-verification', 'me', 'status']
+            .some(path => url.includes(`auth/${path}`));
 
-        if (error.response?.status === 401 && !isLoginOrRegister && !isSessionCheck) {
+        if (error.response?.status === 401 && !isPublicOrSessionCheck) {
             localStorage.removeItem('authToken');
             window.location.href = '/login';
             return Promise.reject(error);
         }
 
-        const isConflict = error.response?.status === 409;
-        if (!isLoginOrRegister && !isSessionCheck && !isConflict) {
-            toast.error(errorMessage);
+        // API のエラーはここで通知する。画面側でも通知すると二重に表示される。
+        // 同じ内容が同時に起きたときは、id が同じなので1件にまとまる。
+        // 認証系（ログイン・登録・アカウント設定）は、画面内にエラーを表示するため除外する。
+        if (!url.includes('auth/') && !error.config?.skipErrorToast) {
+            toast.error(errorMessage, { id: errorMessage });
         }
         
         return Promise.reject(error);

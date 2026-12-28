@@ -57,7 +57,6 @@ const SearchIngredientPage: React.FC = () => {
             }
         } catch (error) {
             console.error('Search failed:', error);
-            toast.error('検索に失敗しました');
         } finally {
             setIsLoading(false);
         }

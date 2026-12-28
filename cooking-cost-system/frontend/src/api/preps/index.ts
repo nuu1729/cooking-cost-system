@@ -54,7 +54,7 @@ export const prepApi = {
 
     // 仕込み削除
     delete: async (id: number): Promise<ApiResponse<void>> => {
-        const response = await apiClient.delete(`/preps/${id}`);
+        const response = await apiClient.delete(`/preps/${id}`, { skipErrorToast: true });
         return response.data;
     },
 
