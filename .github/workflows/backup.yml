@@ -1,0 +1,42 @@
+# 本番 D1 の週次バックアップ
+# 設定と復元の手順: cooking-cost-system/docs/開発手順書/バックアップと復元手順.md
+#
+# 公開リポジトリの成果物は誰でもダウンロードできるため、必ず暗号化したものだけを保存する。
+name: Backup D1
+
+on:
+  schedule:
+    - cron: '17 18 * * 0' # 毎週月曜 3:17（日本時間）
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup-d1
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 書き出し・検証・暗号化
+        working-directory: cooking-cost-system
+        run: ./scripts/backup-d1.sh "$RUNNER_TEMP/backup"
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.D1_BACKUP_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.D1_BACKUP_API_TOKEN }}
+          BACKUP_CERT: ${{ vars.D1_BACKUP_CERT }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: d1-backup
+          path: ${{ runner.temp }}/backup/*.cms
+          if-no-files-found: error
+          retention-days: 90
