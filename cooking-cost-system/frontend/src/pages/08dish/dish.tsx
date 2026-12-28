@@ -177,7 +177,6 @@ const DishPage: React.FC = () => {
             }
         } catch (e) {
             console.error('Failed to create dish', e);
-            toast.error('登録に失敗しました');
         } finally {
             setIsSubmitting(false);
         }
