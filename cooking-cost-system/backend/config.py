@@ -42,7 +42,7 @@ def validate_cors_origins(val: str, *, require_https: bool = False, allow_local:
     return val
 
 
-def _require_env(key: str) -> str:
+def require_env(key: str) -> str:
     value = os.environ.get(key)
     if not value:
         raise RuntimeError(
@@ -53,22 +53,15 @@ def _require_env(key: str) -> str:
 
 
 class Config:
-    SECRET_KEY = _require_env('SECRET_KEY')
-    JWT_SECRET = os.environ.get('JWT_SECRET', os.environ.get('SECRET_KEY', ''))
+    """全環境共通の設定。
+
+    クラス属性は import 時に評価されるため、必須の環境変数（SECRET_KEY・JWT_SECRET・
+    SQLALCHEMY_DATABASE_URI）はここに書かず、環境ごとの config_*.py で定義する。
+    ここで検証すると、その変数を使わない環境でも import が失敗する。
+    """
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_DATABASE_URI = _require_env('DATABASE_URL')
     CORS_ORIGIN = os.environ.get('CORS_ORIGIN', DEFAULT_CORS_ORIGIN)
     # 未設定時は開発用フォールバック（RESEND_API_KEY 未設定時は認証メールをログ出力のみに留める）
     RESEND_API_KEY = os.environ.get('RESEND_API_KEY', '')
     RESEND_FROM_EMAIL = os.environ.get('RESEND_FROM_EMAIL', 'onboarding@resend.dev')
     FRONTEND_URL = os.environ.get('FRONTEND_URL', DEFAULT_CORS_ORIGIN)
-
-
-class DevelopmentConfig(Config):
-    DEBUG = True
-    ENV = 'development'
-
-
-class TestingConfig(Config):
-    TESTING = True
-    SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'

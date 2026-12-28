@@ -1,0 +1,8 @@
+# フロントエンドを Cloudflare Workers の静的配信で公開する設定（Worker スクリプトなし）
+name = "cooking-cost-system"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./dist"
+# 該当ファイルがない URL には index.html を返し、React Router に任せる
+not_found_handling = "single-page-application"
