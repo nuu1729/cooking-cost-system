@@ -30,7 +30,7 @@ const GenresPage: React.FC = () => {
                 setGenres(res.data);
             }
         } catch {
-            toast.error('ジャンル一覧の取得に失敗しました');
+            // エラーは API クライアントが通知する
         }
     };
 
@@ -61,9 +61,8 @@ const GenresPage: React.FC = () => {
                 setNameInput('');
                 await loadGenres();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '登録に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
         } finally {
             setIsLoading(false);
         }
@@ -82,9 +81,8 @@ const GenresPage: React.FC = () => {
                 handleClear();
                 await loadGenres();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '更新に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
         } finally {
             setIsLoading(false);
         }
@@ -100,9 +98,8 @@ const GenresPage: React.FC = () => {
                 setDeleteConfirmId(null);
                 await loadGenres();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '削除に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
             setDeleteConfirmId(null);
         } finally {
             setIsLoading(false);

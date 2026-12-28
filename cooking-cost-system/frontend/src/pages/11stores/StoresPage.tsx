@@ -28,7 +28,7 @@ const StoresPage: React.FC = () => {
             const res = await storesApi.getAll();
             if (res.success && res.data) setStores(res.data);
         } catch {
-            toast.error('購入先一覧の取得に失敗しました');
+            // エラーは API クライアントが通知する
         }
     };
 
@@ -59,9 +59,8 @@ const StoresPage: React.FC = () => {
                 setNameInput('');
                 await loadStores();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '登録に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
         } finally {
             setIsLoading(false);
         }
@@ -80,9 +79,8 @@ const StoresPage: React.FC = () => {
                 handleClear();
                 await loadStores();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '更新に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
         } finally {
             setIsLoading(false);
         }
@@ -98,9 +96,8 @@ const StoresPage: React.FC = () => {
                 setDeleteConfirmId(null);
                 await loadStores();
             }
-        } catch (err: any) {
-            const msg = err?.response?.data?.message || '削除に失敗しました';
-            toast.error(msg);
+        } catch {
+            // エラーは API クライアントが通知する
             setDeleteConfirmId(null);
         } finally {
             setIsLoading(false);

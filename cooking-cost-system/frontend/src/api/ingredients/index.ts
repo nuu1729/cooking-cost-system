@@ -36,7 +36,7 @@ export const ingredientApi = {
     
     // 食材削除
     delete: async (id: number): Promise<ApiResponse<void>> => {
-        const response = await apiClient.delete(`/ingredients/${id}`);
+        const response = await apiClient.delete(`/ingredients/${id}`, { skipErrorToast: true });
         return response.data;
     },
     

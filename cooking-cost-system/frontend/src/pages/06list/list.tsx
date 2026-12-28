@@ -188,7 +188,6 @@ const ListPage: React.FC = () => {
             }
         } catch (error) {
             console.error(`Failed to fetch ${activeTab}`, error);
-            toast.error('データの取得に失敗しました');
         } finally {
             setIsLoading(false);
         }
