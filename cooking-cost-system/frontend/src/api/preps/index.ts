@@ -3,7 +3,7 @@ import { ApiResponse, CreatePrepRequest } from '../../types';
 
 export const prepApi = {
     // 仕込み一覧取得
-    getAll: async (params?: { name?: string }): Promise<ApiResponse<any[]>> => {
+    getAll: async (params?: { name?: string; limit?: number; offset?: number }): Promise<ApiResponse<any[]>> => {
         const response = await apiClient.get('/preps', { params });
         return response.data;
     },

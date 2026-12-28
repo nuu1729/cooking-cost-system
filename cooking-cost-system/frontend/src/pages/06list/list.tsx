@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence, useMotionValue, animate, PanInfo } from 'framer-motion';
 import { toast } from 'react-hot-toast';
-import { ingredientApi, prepApi, dishApi } from '@/api';
+import { ingredientApi, prepApi, dishApi, fetchAllPages } from '@/api';
 import { Ingredient, CompletedFood } from '../../types';
 import './list.scss';
 
@@ -163,23 +163,24 @@ const ListPage: React.FC = () => {
         setIsLoading(true);
         try {
             if (activeTab === 'ingredients') {
-                const res = await ingredientApi.getAll({
+                const res = await fetchAllPages(page => ingredientApi.getAll({
                     name: searchTerms.ingredients,
                     sortBy: 'name',
-                    sortOrder: 'ASC'
-                });
+                    sortOrder: 'ASC',
+                    ...page
+                }));
                 if (res.success && res.data) {
                     setIngredients(res.data);
                     setCounts(prev => ({ ...prev, ingredients: res.data?.length || 0 }));
                 }
             } else if (activeTab === 'preps') {
-                const res = await prepApi.getAll({ name: searchTerms.preps });
+                const res = await fetchAllPages(page => prepApi.getAll({ name: searchTerms.preps, ...page }));
                 if (res.success && res.data) {
                     setPreps(res.data);
                     setCounts(prev => ({ ...prev, preps: res.data?.length || 0 }));
                 }
             } else if (activeTab === 'dishes') {
-                const res = await dishApi.getAll({ name: searchTerms.dishes });
+                const res = await fetchAllPages(page => dishApi.getAll({ name: searchTerms.dishes, ...page }));
                 if (res.success && res.data) {
                     setDishes(res.data);
                     setCounts(prev => ({ ...prev, dishes: res.data?.length || 0 }));

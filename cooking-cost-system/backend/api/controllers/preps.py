@@ -41,7 +41,8 @@ def list_preps():
         q = q.filter(Item.genre == genre)
 
     col = getattr(Item, sort_by)
-    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc())
+    # 同じ値の行の順序が揺れるとページ間で重複・欠落するため、id で順序を固定する
+    q = q.order_by(col.asc() if sort_order == 'ASC' else col.desc(), Item.id.asc())
     total = q.count()
     items = q.offset(offset).limit(limit).all()
 
