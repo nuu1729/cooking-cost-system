@@ -1,7 +1,8 @@
+import base64
 import os
 import logging
 from logging.handlers import RotatingFileHandler
-from flask import Flask, jsonify, send_from_directory
+from flask import Flask, abort, jsonify
 from flask_cors import CORS
 from flask_talisman import Talisman
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -111,7 +112,7 @@ def create_app():
     # 開発・テスト（ローカル MySQL）は引き続き create_all() でスキーマを自動生成する。
     if not is_production:
         with app.app_context():
-            from api.models import User, Memo, Item, ItemRelation, Store, Genre, RevokedToken  # noqa: F401
+            from api.models import User, UserImage, Memo, Item, ItemRelation, Store, Genre, RevokedToken  # noqa: F401
             db.create_all()
 
     from api.controllers import register_blueprints
@@ -141,10 +142,17 @@ def create_app():
             }
         ), 200 if db_ok else 503
 
-    @app.route('/uploads/<path:filename>', methods=['GET'])
-    def serve_upload(filename):
-        upload_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'uploads')
-        return send_from_directory(upload_dir, filename)
+    @app.route('/uploads/<image_key>', methods=['GET'])
+    def serve_upload(image_key):
+        # <img> からは認証ヘッダーを送れないため、推測できない URL で保護する
+        from api.models import UserImage
+        image = UserImage.query.filter_by(image_key=image_key).first()
+        if image is None:
+            abort(404)
+        response = app.response_class(base64.b64decode(image.data), mimetype=image.mime_type)
+        # 差し替えると URL が変わるので、ブラウザに保存させて DB の読み込みを減らす
+        response.headers['Cache-Control'] = 'private, max-age=31536000, immutable'
+        return response
 
     @app.route('/', methods=['GET'])
     def index():
