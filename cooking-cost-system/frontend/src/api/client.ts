@@ -1,5 +1,6 @@
 import axios, { AxiosResponse, AxiosError } from 'axios';
 import toast from 'react-hot-toast';
+import { trackSlowRequests } from './slowRequests';
 
 declare module 'axios' {
     interface AxiosRequestConfig {
@@ -20,11 +21,14 @@ const API_BASE_URL = import.meta.env.VITE_ENABLE_MOCK === 'true'
 // Axiosインスタンス作成
 const apiClient = axios.create({
     baseURL: API_BASE_URL,
-    timeout: 30000,
+    // 停止中のサーバーが起動するまで約1分かかるため、それより長く待つ
+    timeout: 90000,
     headers: {
         'Content-Type': 'application/json',
     },
 });
+
+trackSlowRequests(apiClient);
 
 // エラーメッセージ取得
 const getErrorMessage = (error: AxiosError): string => {

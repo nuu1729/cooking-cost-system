@@ -50,19 +50,14 @@ RUN mkdir -p logs uploads
 COPY --chown=appuser:appuser . .
 
 # COPY 後に所有者を確実に設定（COPY --chown は既存ディレクトリの所有者を変更しないため）
-# entrypoint.sh はリポジトリで 100755 管理（git update-index --chmod=+x）
-# CI/CD でパーミッションが失われた場合のフォールバックとして chmod も実行
-RUN chown appuser:appuser logs uploads \
-    && chmod +x entrypoint.sh
+RUN chown appuser:appuser logs uploads
+
+# slim イメージの標準ライブラリには .pyc がなく、そのままでは起動のたびに変換が走る。
+# CPU の少ない環境では起動が大幅に遅れるため、ここで作成しておく。
+RUN python -m compileall -q /usr/local/lib/python3.11 /app
 
 USER appuser
 
-EXPOSE 3001
-
-# HEALTHCHECK は docker-compose.prod.yml 側で一元管理する（start_period 等の調整を一箇所に集約）
-
-# entrypoint.sh が Docker secrets を読み込み DATABASE_URL_PRODUCTION を構築した後に Gunicorn を起動する
-# CMD のデフォルト引数は entrypoint.sh の "$@" に渡される
-# デバッグ時は `docker run --entrypoint /bin/sh image` でシェル起動可能
-ENTRYPOINT ["./entrypoint.sh"]
+# 秘密情報は config_production.py が環境変数（または SECRETS_DIR のファイル）から読み込む。
+# 待ち受けポートは PORT で指定する（既定 3001）。
 CMD ["gunicorn", "--config", "gunicorn.conf.py", "wsgi:app"]
