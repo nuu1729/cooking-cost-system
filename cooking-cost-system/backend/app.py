@@ -5,6 +5,7 @@ from flask import Flask, jsonify, send_from_directory
 from flask_cors import CORS
 from flask_talisman import Talisman
 from werkzeug.middleware.proxy_fix import ProxyFix
+from api.d1 import configure as configure_d1
 from api.database import db
 from api.extensions import limiter
 from api.error import register_error_handlers
@@ -97,6 +98,7 @@ def create_app():
     app.config['RATELIMIT_STORAGE_URI'] = redis_url if redis_url else 'memory://'
 
     limiter.init_app(app)
+    configure_d1(app)
     db.init_app(app)
     register_error_handlers(app)
 
