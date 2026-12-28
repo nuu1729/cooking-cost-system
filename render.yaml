@@ -33,7 +33,7 @@ services:
       - key: SECRET_KEY
         generateValue: true
       - key: CF_D1_DATABASE_ID
-        value: bc9594a0-8e0e-4068-b93c-99cb640bc2c7 # cooking-cost-db-prod
+        value: e05fb0d3-a955-45b9-b977-6ac6611917f2 # cooking-cost-db-prod
       # 以下は Render の画面で入力する
       - key: CF_ACCOUNT_ID
         sync: false

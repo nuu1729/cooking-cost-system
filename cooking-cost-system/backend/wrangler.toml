@@ -6,11 +6,11 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB_PROD"
 database_name = "cooking-cost-db-prod"
-database_id = "bc9594a0-8e0e-4068-b93c-99cb640bc2c7"
+database_id = "e05fb0d3-a955-45b9-b977-6ac6611917f2"
 migrations_dir = "d1/migrations"
 
 [[d1_databases]]
 binding = "DB_STAGING"
 database_name = "cooking-cost-db-staging"
-database_id = "a3282dd9-37ba-4739-87cb-829c10875ad3"
+database_id = "6d4da28b-ad72-4d1b-9079-e12ff6beea63"
 migrations_dir = "d1/migrations"
