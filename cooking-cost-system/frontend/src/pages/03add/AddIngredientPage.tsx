@@ -319,12 +319,12 @@ const AddIngredientPage: React.FC = () => {
     }, [isConfirming, formData, successItem]);
 
     return (
-        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 px-4">
+        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 md:py-6 px-4">
             <div className="max-w-6xl mx-auto">
                 <div className="flex flex-col md:flex-row gap-12 items-start">
 
                     {/* Left Column: Form */}
-                    <div className="w-full md:w-2/3 space-y-8">
+                    <div className="w-full md:w-2/3 space-y-8 md:space-y-6">
                         <div className="flex items-start gap-4">
                             <div className="w-12 h-12 bg-[#10b981] rounded-xl flex items-center justify-center text-white shadow-lg shadow-green-200/50">
                                 <svg xmlns="http://www.w3.org/2000/svg" className="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -361,7 +361,7 @@ const AddIngredientPage: React.FC = () => {
                             )}
                         </AnimatePresence>
 
-                        <form onSubmit={handlePreSubmit} className="space-y-6 bg-transparent">
+                        <form onSubmit={handlePreSubmit} className="space-y-6 md:space-y-4 bg-transparent">
                             {/* 商品名 */}
                             <div className="space-y-2">
                                 {/* 移行前は htmlFor が無く input と紐付いていなかったため id/htmlFor を追加 */}
@@ -479,12 +479,12 @@ const AddIngredientPage: React.FC = () => {
                     </div>
 
                     {/* Right Column: Actions */}
-                    <div className="w-full md:w-1/3 flex flex-col gap-6 pt-24">
+                    <div className="w-full md:w-1/3 flex flex-col gap-6 md:gap-4 pt-24 md:pt-16">
                         {/* variant="ghost": 既定 variant の bg-primary と競合させないため。
                             ghost の hover:text-foreground は hover:text-white で打ち消す。
                             SVG の size-10 は必須 — Button 基底の
                             [&_svg:not([class*='size-'])]:size-4 に特異度で負けて縮むため */}
-                        <Button asChild variant="ghost" className={`w-full h-auto py-8 rounded-[2rem] text-white hover:text-white flex-col gap-3 shadow-xl transition-all duration-300 ${isListening ? 'bg-red-500 hover:bg-red-500 shadow-red-200' : 'bg-gradient-to-r from-[#a855f7] to-[#ec4899] shadow-purple-200 hover:shadow-purple-300'}`}>
+                        <Button asChild variant="ghost" className={`w-full h-auto py-8 md:py-6 rounded-[2rem] text-white hover:text-white flex-col gap-3 shadow-xl transition-all duration-300 ${isListening ? 'bg-red-500 hover:bg-red-500 shadow-red-200' : 'bg-gradient-to-r from-[#a855f7] to-[#ec4899] shadow-purple-200 hover:shadow-purple-300'}`}>
                             <motion.button type="button" onClick={startListening} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                                 animate={isListening ? { scale: [1, 1.05, 1], transition: { repeat: Infinity, duration: 1.5 } } : {}}
                                 aria-pressed={isListening}>
@@ -500,7 +500,7 @@ const AddIngredientPage: React.FC = () => {
                             </motion.button>
                         </Button>
 
-                        <Button asChild variant="ghost" className="w-full h-auto py-8 rounded-[2rem] bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white hover:text-white flex-col gap-3 shadow-xl shadow-orange-200 hover:shadow-orange-300 transition-all duration-300">
+                        <Button asChild variant="ghost" className="w-full h-auto py-8 md:py-6 rounded-[2rem] bg-gradient-to-r from-[#f97316] to-[#fb923c] text-white hover:text-white flex-col gap-3 shadow-xl shadow-orange-200 hover:shadow-orange-300 transition-all duration-300">
                             <motion.button type="button" onClick={() => setShowScanner(true)} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                                 <svg xmlns="http://www.w3.org/2000/svg" className="size-10" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 3.5V16M4 8h4m8-4h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z" />
@@ -509,7 +509,7 @@ const AddIngredientPage: React.FC = () => {
                             </motion.button>
                         </Button>
 
-                        <Button asChild variant="ghost" className="w-full h-auto py-8 rounded-[2rem] bg-[#53b69b] hover:bg-[#53b69b] text-white hover:text-white flex-col gap-3 shadow-xl hover:shadow-emerald-200 transition-all duration-300">
+                        <Button asChild variant="ghost" className="w-full h-auto py-8 md:py-6 rounded-[2rem] bg-[#53b69b] hover:bg-[#53b69b] text-white hover:text-white flex-col gap-3 shadow-xl hover:shadow-emerald-200 transition-all duration-300">
                             <motion.button type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={handlePreSubmit}>
                                 <div className="flex items-center gap-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" className="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
@@ -541,7 +541,7 @@ const AddIngredientPage: React.FC = () => {
                 {isConfirming && (
                     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsConfirming(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-                        <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-lg rounded-[2.5rem] shadow-2xl overflow-hidden">
+                        <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden">
                             <div className="p-10 space-y-8">
                                 <div className="text-center space-y-2">
                                     <h3 className="text-2xl font-black text-gray-800 font-['Outfit']">登録内容の確認</h3>
