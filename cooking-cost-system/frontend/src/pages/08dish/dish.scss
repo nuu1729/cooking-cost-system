@@ -74,9 +74,16 @@ $c-card-border : #e2e8f0;
   flex-direction: column;
   gap: 1.1rem;
   height: 100%;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;          // 低い画面でも追加ボタンまで届くようにする
   padding-top: 65px;
   box-sizing: border-box;
+
+  // 低い画面では余白を詰めて、追加ボタンを見えるようにする
+  @media (min-width: 641px) and (max-height: 760px) {
+    padding-top: 0;
+    gap: 0.4rem;
+  }
 
   @media (max-width: 640px) {
     padding-top: 0;

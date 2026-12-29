@@ -363,11 +363,11 @@ const EditIngredientPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 px-4">
+        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 md:py-6 px-4">
             <div className="max-w-6xl mx-auto">
                 <div className="flex flex-col md:flex-row gap-12 items-start">
                     {/* Left Column: Form */}
-                    <div className="w-full md:w-2/3 space-y-8">
+                    <div className="w-full md:w-2/3 space-y-8 md:space-y-6">
                         <div className="flex items-start gap-4">
                             <div className="w-12 h-12 bg-[#10b981] rounded-xl flex items-center justify-center shadow-lg shadow-green-200/50">
                                 <IngredientEditIcon />
@@ -396,7 +396,7 @@ const EditIngredientPage: React.FC = () => {
                             )}
                         </AnimatePresence>
 
-                        <form onSubmit={handlePreSubmit} className="space-y-6">
+                        <form onSubmit={handlePreSubmit} className="space-y-6 md:space-y-4">
                             {/* 商品名 (検索) */}
                             <div className="space-y-2 relative" ref={searchRef}>
                                 <Label htmlFor="edit-name" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
@@ -534,10 +534,10 @@ const EditIngredientPage: React.FC = () => {
                     </div>
 
                     {/* Right Column: Actions */}
-                    <div className="w-full md:w-1/3 flex flex-col gap-6 pt-24">
+                    <div className="w-full md:w-1/3 flex flex-col gap-6 md:gap-4 pt-24 md:pt-16">
                         {/* SVG は size-* 表記が必須。Button 基底の
                             [&_svg:not([class*='size-'])]:size-4 に特異度で負けて縮むため */}
-                        <Button asChild variant="ghost" className={`w-full h-auto py-8 rounded-[2rem] text-white hover:text-white flex-col gap-3 shadow-xl transition-all duration-300 ${isListening ? 'bg-red-500 hover:bg-red-500 shadow-red-200' : 'bg-gradient-to-r from-[#a855f7] to-[#ec4899] shadow-purple-200 hover:shadow-purple-300'}`}>
+                        <Button asChild variant="ghost" className={`w-full h-auto py-8 md:py-6 rounded-[2rem] text-white hover:text-white flex-col gap-3 shadow-xl transition-all duration-300 ${isListening ? 'bg-red-500 hover:bg-red-500 shadow-red-200' : 'bg-gradient-to-r from-[#a855f7] to-[#ec4899] shadow-purple-200 hover:shadow-purple-300'}`}>
                             <motion.button type="button" onClick={startListening} whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
                                 animate={isListening ? { scale: [1, 1.05, 1], transition: { repeat: Infinity, duration: 1.5 } } : {}}
                                 aria-pressed={isListening}>
@@ -550,7 +550,7 @@ const EditIngredientPage: React.FC = () => {
                             </motion.button>
                         </Button>
 
-                        <Button asChild variant="ghost" className="w-full h-auto py-8 rounded-[2rem] bg-[#53b69b] hover:bg-[#53b69b] text-white hover:text-white flex-col gap-3 shadow-xl hover:shadow-emerald-200 transition-all duration-300">
+                        <Button asChild variant="ghost" className="w-full h-auto py-8 md:py-6 rounded-[2rem] bg-[#53b69b] hover:bg-[#53b69b] text-white hover:text-white flex-col gap-3 shadow-xl hover:shadow-emerald-200 transition-all duration-300">
                             <motion.button type="button" whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={handlePreSubmit}>
                                 <div className="flex items-center gap-2">
                                     <svg xmlns="http://www.w3.org/2000/svg" className="size-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
