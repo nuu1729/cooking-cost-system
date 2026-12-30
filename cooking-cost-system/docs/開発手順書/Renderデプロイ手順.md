@@ -54,6 +54,8 @@ npx wrangler d1 execute cooking-cost-db-prod --remote \
   --command "UPDATE users SET email_verified = 1 WHERE email = 'user@example.com'"
 ```
 
+ログインできなくなったときは、[ログインできないときの対応手順](ログインできないときの対応手順.md)を参照する。
+
 ### 4. 画面から API に接続する
 
 GitHub の Secrets に `VITE_API_URL` を `https://<Render のサービス名>.onrender.com/api` の形で登録し、
