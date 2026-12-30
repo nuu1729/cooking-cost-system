@@ -14,8 +14,6 @@ on:
   schedule:
     - cron: '47 18 * * 0' # 毎週月曜 3:47（日本時間）
   workflow_dispatch:
-  push: # TEMP
-    branches: [ci/weekly-audit]
 
 permissions:
   contents: read
