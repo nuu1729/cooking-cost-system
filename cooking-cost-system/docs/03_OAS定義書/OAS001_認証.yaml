@@ -476,7 +476,7 @@ paths:
                 message: パスワードを更新しました
                 timestamp: "2026-04-27T10:00:00Z"
         '400':
-          description: パスワード複雑性不足
+          description: パスワード複雑性不足、または現在のパスワード誤り
           content:
             application/json:
               schema:
@@ -486,12 +486,4 @@ paths:
                 error: VALIDATION_ERROR
                 message: パスワードは8文字以上、大文字・小文字・数字を含む必要があります
         '401':
-          description: 現在のパスワード誤り
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-              example:
-                success: false
-                error: UNAUTHORIZED
-                message: 現在のパスワードが正しくありません
+          $ref: '#/components/responses/Unauthorized'
