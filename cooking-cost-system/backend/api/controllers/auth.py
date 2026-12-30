@@ -28,6 +28,9 @@ ALLOWED_MIME_TYPES = {'image/jpeg', 'image/png', 'image/gif', 'image/webp'}
 # D1 は 1 行 2MB までで、base64 にすると約 1.33 倍になる。画面側で縮小してから送る
 MAX_IMAGE_SIZE = 1024 * 1024
 
+# bcrypt は 72 バイトを超える値を渡すと例外になる
+MAX_PASSWORD_BYTES = 72
+
 auth_bp = Blueprint('auth', __name__)
 
 # タイミング攻撃対策：ユーザーが存在しない場合もbcryptを実行するためのダミーハッシュ（rounds=12）。
@@ -38,6 +41,8 @@ _DUMMY_HASH = '$2b$12$5rRxgJU9cfTEE04Ps/42meisf.8Ha/XWMFHVWtk3sc8FNaBB5Hlam'
 def _validate_password(password: str) -> str | None:
     if len(password) < 8:
         return 'パスワードは8文字以上で入力してください'
+    if len(password.encode()) > MAX_PASSWORD_BYTES:
+        return 'パスワードが長すぎます（半角72文字まで）'
     if not re.search(r'[a-z]', password):
         return 'パスワードに小文字英字を含めてください'
     if not re.search(r'[A-Z]', password):
@@ -334,8 +339,12 @@ def update_password():
         return error('VALIDATION_ERROR', pw_error)
 
     user = User.query.get(g.user_id)
-    if not user or not bcrypt.checkpw(current_password.encode(), user.password_hash.encode()):
-        return error('UNAUTHORIZED', '現在のパスワードが正しくありません', 401)
+    if not user:
+        return error('UNAUTHORIZED', 'ユーザーが見つかりません', 401)
+    # 401 はログイン切れを表し、画面がログアウト処理をするため、入力の誤りには使わない
+    if (len(current_password.encode()) > MAX_PASSWORD_BYTES
+            or not bcrypt.checkpw(current_password.encode(), user.password_hash.encode())):
+        return error('VALIDATION_ERROR', '現在のパスワードが正しくありません')
 
     user.password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt(rounds=12)).decode()
     db.session.commit()

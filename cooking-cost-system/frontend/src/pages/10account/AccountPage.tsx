@@ -2,8 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { accountStore, AccountInfo } from '../../stores/accountStore';
 import AccountIcon from '../../components/features/AccountIcon';
-import { authApi } from '../../api';
+import { authApi, userApi } from '../../api';
 import { shrinkBackground, shrinkIcon } from '../../utils/image';
+import { validateNewPassword } from '../../utils/password';
 import { toBackendUrl } from '../../utils/url';
 import './AccountPage.scss';
 
@@ -127,6 +128,16 @@ const AccountPage: React.FC = () => {
     };
     // ─────────────────────────────────────────────────────────────
 
+    // ─── パスワード変更 ───────────────────────────────────────────
+    const [currentPassword, setCurrentPassword] = useState('');
+    const [newPassword, setNewPassword] = useState('');
+    const [confirmNewPassword, setConfirmNewPassword] = useState('');
+    const [showPasswords, setShowPasswords] = useState(false);
+    const [passwordErrorMsg, setPasswordErrorMsg] = useState('');
+    // 現在のパスワードはブラウザが自動で入力することがあるため、判定に含めない
+    const changesPassword = newPassword !== '' || confirmNewPassword !== '';
+    const [isSaving, setIsSaving] = useState(false);
+
     const navigate = useNavigate();
 
     const handleLogout = async () => {
@@ -139,7 +150,25 @@ const AccountPage: React.FC = () => {
     };
 
     const handleSave = async () => {
+        setIsSaving(true);
+        try {
+            await save();
+        } finally {
+            setIsSaving(false);
+        }
+    };
+
+    const save = async () => {
         setErrorMsg('');
+        setPasswordErrorMsg('');
+        if (changesPassword) {
+            const message = validateNewPassword(currentPassword, newPassword, confirmNewPassword);
+            if (message) {
+                setPasswordErrorMsg(message);
+                return;
+            }
+        }
+
         try {
             // プロフィール更新（username / email）
             const res = await authApi.updateProfile({
@@ -154,6 +183,19 @@ const AccountPage: React.FC = () => {
         } catch (err: any) {
             setErrorMsg(err?.response?.data?.message || 'プロフィールの保存に失敗しました。');
             return;
+        }
+
+        if (changesPassword) {
+            try {
+                await userApi.updatePassword(currentPassword, newPassword);
+            } catch (err: any) {
+                setPasswordErrorMsg(err?.response?.data?.message || 'パスワードの変更に失敗しました。');
+                return;
+            }
+            // このあとの画像の保存に失敗して押し直しても、もう一度変更しないようにする
+            setCurrentPassword('');
+            setNewPassword('');
+            setConfirmNewPassword('');
         }
 
         // アイコン画像のアップロード
@@ -357,6 +399,39 @@ const AccountPage: React.FC = () => {
                                 </button>
                             )}
                         </section>
+
+                        {/* パスワード変更 */}
+                        <section className="account-section">
+                            <h2 className="account-card__section-title">パスワード変更（変更する場合のみ入力）</h2>
+                            <div className="account-form">
+                                {/* パスワード管理アプリが、どのアカウントのパスワードかを判別するため */}
+                                <input type="text" autoComplete="username" value={account.email} readOnly hidden />
+                                {([
+                                    ['account-current-password', '現在のパスワード', currentPassword, setCurrentPassword, 'current-password', undefined],
+                                    ['account-new-password', '新しいパスワード', newPassword, setNewPassword, 'new-password', '8文字以上（大文字・小文字・数字を含む）'],
+                                    ['account-confirm-password', '新しいパスワード（確認）', confirmNewPassword, setConfirmNewPassword, 'new-password', undefined],
+                                ] as const).map(([id, label, value, setValue, autoComplete, placeholder]) => (
+                                    <div className="account-form__group" key={id}>
+                                        <label className="account-form__label" htmlFor={id}>{label}</label>
+                                        <input
+                                            id={id}
+                                            type={showPasswords ? 'text' : 'password'}
+                                            className="account-form__input"
+                                            value={value}
+                                            onChange={(e) => setValue(e.target.value)}
+                                            autoComplete={autoComplete}
+                                            autoCapitalize="none"
+                                            placeholder={placeholder}
+                                        />
+                                    </div>
+                                ))}
+                                <label className="account-form__checkbox">
+                                    <input type="checkbox" checked={showPasswords} onChange={(e) => setShowPasswords(e.target.checked)} />
+                                    パスワードを表示
+                                </label>
+                            </div>
+                            {passwordErrorMsg && <p className="account-card__error" role="alert">{passwordErrorMsg}</p>}
+                        </section>
                     </div>{/* ／右列 */}
 
                     {/* ── フッター：ログアウト（左）/ 戻る（中央）/ 保存（右） ── */}
@@ -367,8 +442,8 @@ const AccountPage: React.FC = () => {
                         <button className="account-btn account-btn--back" onClick={() => navigate(-1)} type="button">
                             戻る
                         </button>
-                        <button className="account-btn account-btn--primary" onClick={handleSave} type="button">
-                            保存する
+                        <button className="account-btn account-btn--primary" onClick={handleSave} disabled={isSaving} type="button">
+                            {isSaving ? '保存中...' : '保存する'}
                         </button>
                     </div>
 

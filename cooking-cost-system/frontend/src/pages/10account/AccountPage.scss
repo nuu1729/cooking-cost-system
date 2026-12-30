@@ -203,6 +203,16 @@
             border-color: #666;
         }
     }
+
+    &__checkbox {
+        display: flex;
+        align-items: center;
+        align-self: flex-start;
+        gap: 8px;
+        font-size: 0.88rem;
+        color: #444;
+        cursor: pointer;
+    }
 }
 
 // ─── ボタン ──────────────────────────────────────────────────────
@@ -214,6 +224,11 @@
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s, opacity 0.2s;
+
+    &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
 
     &--primary {
         background: #444;
