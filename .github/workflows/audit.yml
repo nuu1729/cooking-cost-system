@@ -1,0 +1,49 @@
+# 使っているライブラリに、新しく見つかった脆弱性がないかを週 1 回調べる。
+# ビルド時のスキャンだけでは、ライブラリを変更しない間に公開された脆弱性に気づけないため。
+#
+# 見つかると失敗し、GitHub から通知メールが届く。
+# - backend:  requirements.in の版を上げ、requirements.txt を再生成する（手順は backend/Dockerfile）。
+#             修正版がまだない場合は、Dockerfile の pip-audit に --ignore-vuln を付ける。
+# - frontend: cooking-cost-system/ で npm audit fix を実行する。
+#
+# リポジトリに 60 日間動きがないと、GitHub が定期実行を自動で止める。
+# 再開: gh workflow enable audit.yml
+name: Audit dependencies
+
+on:
+  schedule:
+    - cron: '47 18 * * 0' # 毎週月曜 3:47（日本時間）
+  workflow_dispatch:
+  push: # TEMP
+    branches: [ci/weekly-audit]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend (pip-audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # 本番のビルドと同じ条件で調べるため、Dockerfile の audit ステージをそのまま使う
+      - name: pip-audit
+        run: docker build --no-cache --progress=plain --target audit cooking-cost-system/backend
+
+  frontend:
+    name: Frontend (npm audit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      # 利用者に配信されない開発用のライブラリと、重大度が中以下のものは対象にしない
+      - name: npm audit
+        working-directory: cooking-cost-system
+        run: npm audit --omit=dev --audit-level=high
