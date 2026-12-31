@@ -30,8 +30,7 @@
       "@utils/*": ["./src/utils/*"],
       "@services/*": ["./src/services/*"],
       "@types/*": ["./src/types/*"],
-      "@contexts/*": ["./src/contexts/*"],
-      "@styles/*": ["./src/styles/*"]
+      "@contexts/*": ["./src/contexts/*"]
     },
 
     /* Additional options */
