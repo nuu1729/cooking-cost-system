@@ -2,8 +2,8 @@ import logging
 
 # フォールバック設定: create_app() 内でロギングが設定される前に起動失敗した場合に備える
 # WARNING にすることで create_app() 内部の警告も捕捉できる（CRITICAL だと握りつぶす）
-# create_app() 内の _configure_logging() が呼ばれると basicConfig は上書きされるため、
-# 起動成功後はこの設定は無効になる
+# この設定は起動後もルートロガーに残る（_configure_logging() が設定するのは audit ロガーだけ）。
+# INFO に下げると、httpx が D1 への通信のたびにアカウント ID を含む URL を記録するため、下げないこと
 logging.basicConfig(level=logging.WARNING)
 
 try:

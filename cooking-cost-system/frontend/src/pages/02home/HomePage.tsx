@@ -14,6 +14,8 @@ const HomePage: React.FC = () => {
         return () => window.removeEventListener('account-updated', handler);
     }, []);
 
+    // sm:h-full は、親（Layout の main）の高さが確定していることが前提。
+    // PC では画面の残りを埋め、モバイルでは h-auto で内容の高さに合わせて main 側でスクロールする
     return (
         <div className="relative flex flex-col sm:flex-row h-auto sm:h-full bg-white">
             {/* Content area */}

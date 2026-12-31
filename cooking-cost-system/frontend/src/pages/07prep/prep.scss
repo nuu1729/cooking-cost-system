@@ -34,7 +34,9 @@ $c-card-border : #e2e8f0;
   flex-direction: column;
   align-items: center;
 
-  // ── ナロー時: Layout の main がスクロールを担当する ──
+  // ── ナロー時: スクロールは Layout.tsx の main（overflow-y-auto）に任せる ──
+  // overflow を hidden / auto に変えると二重スクロールや表示切れが起きるため、
+  // 変更するときは Layout.tsx とあわせて確認すること（dish.scss も同じ構成）
   @media (max-width: 640px) {
     overflow: visible;
     padding: 1rem;
