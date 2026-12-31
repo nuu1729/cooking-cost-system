@@ -1,7 +1,7 @@
 # 🍽️ 料理原価計算システム v2.0 - Makefile
 # ===================================================
 
-.PHONY: help dev build test clean logs restart backup frontend-shell backend-shell db-shell init-secrets
+.PHONY: help dev test clean logs restart backup frontend-shell backend-shell db-shell
 
 # デフォルトターゲット
 .DEFAULT_GOAL := help
@@ -13,12 +13,6 @@ YELLOW := \033[33m
 BLUE   := \033[34m
 RESET  := \033[0m
 
-# シンボリックリンク警告メッセージ（init-secrets で使用）
-SYMLINK_WARN := $(YELLOW)⚠️  シンボリックリンクをスキップ: %s（リンク先への意図しない chmod を防ぐため）$(RESET)\n
-
-# make をどのディレクトリから実行しても secrets/ が Makefile と同じ階層を指すよう絶対パス化
-MAKEFILE_DIR := $(dir $(abspath $(lastword $(MAKEFILE_LIST))))
-
 ## ヘルプ
 help: ## 📖 使用可能なコマンドを表示
 	@echo "$(GREEN)🍽️ 料理原価計算システム v2.0$(RESET)"
@@ -28,26 +22,6 @@ help: ## 📖 使用可能なコマンドを表示
 	@echo "$(BLUE)📊 システム状況:$(RESET)"
 	@echo "  Docker: $(shell docker --version 2>/dev/null || echo '$(RED)未インストール$(RESET)')"
 	@echo "  Docker Compose: $(shell docker-compose --version 2>/dev/null || echo '$(RED)未インストール$(RESET)')"
-
-## 🔐 セキュリティ
-# NOTE: find の -maxdepth 1 は意図的 — secrets/ 直下のファイルのみを対象とする。
-#       サブディレクトリ構成に変更した場合はこのコマンドを合わせて更新すること。
-#       シンボリックリンクは chmod を適用せず警告のみ（リンク先が secrets/ 外にある場合の
-#       意図しないパーミッション変更を防ぐため）。
-init-secrets: ## 🔐 secrets/* のパーミッションを 600 に設定（本番デプロイ前に実行）
-	@if [ ! -d "$(MAKEFILE_DIR)secrets" ]; then echo "$(RED)❌ secrets/ ディレクトリが見つかりません$(RESET)"; exit 1; fi
-	@find "$(MAKEFILE_DIR)secrets" -maxdepth 1 -type l 2>/dev/null \
-	   -exec sh -c 'printf "$(SYMLINK_WARN)" "$$1" >&2' _ {} \;
-	@# NOTE: find を最大3回実行している（シンボリックリンク確認・存在確認・chmod適用）。
-	@#       -exec ... + と xargs の動作差異（ファイル名にスペース・改行が含まれる場合）を
-	@#       考慮して xargs への置き換えは行わない。
-	@if [ -n "$$(find "$(MAKEFILE_DIR)secrets" -maxdepth 1 -type f 2>/dev/null)" ]; then \
-	   find "$(MAKEFILE_DIR)secrets" -maxdepth 1 -type f -exec chmod 600 {} + \
-	   && echo "$(GREEN)✅ secrets/* を 600 に設定しました$(RESET)" \
-	   || { echo "$(RED)❌ chmod 600 に失敗しました。実行ユーザーの権限を確認してください$(RESET)" >&2; exit 1; }; \
-	 else \
-	   echo "$(YELLOW)⚠️ secrets/ にファイルが見つかりません$(RESET)"; \
-	 fi
 
 ## 🚀 開発環境
 dev: ## 🔧 開発環境を起動
@@ -65,20 +39,6 @@ dev-stop: ## ⏹️ 開発環境を停止
 	@echo "$(YELLOW)⏹️ 開発環境を停止中...$(RESET)"
 	@docker-compose down
 	@echo "$(GREEN)✅ 開発環境が停止しました$(RESET)"
-
-## 🏗️ ビルド
-build: ## 🔨 本番用イメージをビルド
-	@echo "$(GREEN)🔨 本番用イメージをビルド中...$(RESET)"
-	@docker-compose -f docker-compose.prod.yml build
-	@echo "$(GREEN)✅ ビルドが完了しました$(RESET)"
-
-prod: ## 🚀 本番環境を起動
-	@echo "$(GREEN)🚀 本番環境を起動中...$(RESET)"
-	@docker-compose -f docker-compose.prod.yml up -d
-	@echo "$(GREEN)✅本番環境が起動しました$(RESET)"
-
-prod-stop: ## ⏹️ 本番環境を停止
-	@docker-compose -f docker-compose.prod.yml down
 
 ## 🧪 テスト
 test: ## ✅ 全テストを実行
@@ -200,15 +160,6 @@ health: ## 🏥 ヘルスチェック
 	@echo "$(GREEN)🏥 ヘルスチェック実行中...$(RESET)"
 	@curl -s http://localhost:3001/health > /dev/null && echo "$(GREEN)✅ Backend: OK$(RESET)" || echo "$(RED)❌ Backend: NG$(RESET)"
 	@curl -s http://localhost:3000 > /dev/null && echo "$(GREEN)✅ Frontend: OK$(RESET)" || echo "$(RED)❌ Frontend: NG$(RESET)"
-
-## 🚀 デプロイ
-deploy-staging: ## 🎭 ステージング環境にデプロイ
-	@echo "$(GREEN)🎭 ステージング環境にデプロイ中...$(RESET)"
-	@echo "$(YELLOW)⚠️ ステージング環境のデプロイ設定が必要です$(RESET)"
-
-deploy-prod: ## 🚀 本番環境にデプロイ
-	@echo "$(GREEN)🚀 本番環境にデプロイ中...$(RESET)"
-	@echo "$(RED)⚠️ 本番環境のデプロイ設定が必要です$(RESET)"
 
 ## 📊 監視
 monitor: ## 📊 システム監視

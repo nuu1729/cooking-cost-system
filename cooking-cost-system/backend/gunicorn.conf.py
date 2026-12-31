@@ -40,7 +40,7 @@ except ValueError as e:
     print(f'[FATAL] Gunicorn 設定エラー: {e}', file=sys.stderr)
     raise
 
-bind = f"0.0.0.0:{_port}"  # コンテナ内では 0.0.0.0 でバインド（外部公開は docker-compose で 127.0.0.1 に制限）
+bind = f"0.0.0.0:{_port}"  # コンテナ内では 0.0.0.0 でバインド（外部への公開は Render が担う）
 accesslog = '-'
 errorlog = '-'
 # 管理用ソケットは使わない（実行ユーザーにホームディレクトリがなく、作成に失敗する）
@@ -59,11 +59,6 @@ if worker_class != 'sync':
     except ValueError as e:
         print(f'[FATAL] Gunicorn 設定エラー: {e}', file=sys.stderr)
         raise
-
-# DB コネクションプール設計メモ:
-# workers × (pool_size + max_overflow) が MySQL の max_connections を超えないよう注意。
-# デフォルト: workers=2, SQLAlchemy pool_size=5, max_overflow=10 → 最大 30 コネクション
-# MySQL デフォルト max_connections=151 なので現状は余裕あり。
 
 
 def on_starting(server):

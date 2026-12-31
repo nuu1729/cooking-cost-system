@@ -13,7 +13,6 @@ from api.error import register_error_handlers
 from datetime import datetime, timezone
 
 # 有効な APP_ENV 値の順序付きタプル（表示順を固定）。frozenset はここから派生させる。
-# ⚠️ 変更時は generate-env.sh の case 文も合わせて更新すること
 _VALID_APP_ENVS_ORDERED = ('development', 'test', 'staging', 'production')
 _VALID_APP_ENVS = frozenset(_VALID_APP_ENVS_ORDERED)
 
@@ -61,8 +60,9 @@ def create_app():
     is_production = (env == 'production')
 
     # ProxyFix: 本番環境のみ適用（開発時はプロキシがなく X-Forwarded-* を偽装されるリスクがある）
-    # x_for=1: Caddy 1段のみ信頼。VPS 構成が変わった場合はここを更新すること。
-    # x_prefix=0: Caddy が X-Forwarded-Prefix を送出しない構成のため無効（安全側デフォルト）
+    # x_for=1: Render のプロキシ 1段のみ信頼。公開先の構成が変わった場合はここを更新すること。
+    #          実際の段数は本番で未確認（Renderデプロイ手順.md の「動作確認」を参照）。
+    # x_prefix=0: X-Forwarded-Prefix を使わない構成のため無効（安全側デフォルト）
     #             サブパスへのデプロイが必要になった場合は x_prefix=1 に変更すること。
     if is_production:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=0)
@@ -75,10 +75,7 @@ def create_app():
 
     Talisman(
         app,
-        # force_https=False: HTTPS 終端は Caddy が担う（Caddy → Flask 間は内部 HTTP）
-        # Flask-Talisman の HSTS ヘッダーは Caddy を経由してクライアントまで届く
-        # ⚠️ Caddy バイパス時（Flask に直接 HTTP 接続）でも HSTS ヘッダーが付与される点に注意
-        #    HSTS を Caddy 側のみで管理する場合は strict_transport_security=False に変更すること（Phase2 で判断）
+        # force_https=False: HTTPS 終端は Render のプロキシが担う（プロキシ → Flask 間は内部 HTTP）
         force_https=False,
         # 本番では HSTS を有効化（max-age=1年）
         # preload は HSTS preload list への登録が必要なため現時点では無効
@@ -86,9 +83,9 @@ def create_app():
         # Flask-Talisman のバージョンによって is_production=False 時の挙動が異なる可能性があるため明示的に分岐
         strict_transport_security_max_age=31536000 if is_production else 0,
         # includeSubDomains はデフォルト False（同ドメインのサブドメインに HTTP のみのサービスがある場合にブロックされるリスクを避ける）
-        # VPS 上の全サービスが HTTPS 対応済みであることを確認した上で True に変更すること
+        # 全サブドメインが HTTPS 対応済みであることを確認した上で True に変更すること
         strict_transport_security_include_subdomains=False,
-        content_security_policy=False,  # SPA のため CSP は Cloudflare Pages 側で管理
+        content_security_policy=False,  # API のみを返すため設定しない（画面のヘッダーは frontend/public/_headers で管理）
         frame_options='DENY',
         x_content_type_options=True,
         referrer_policy='strict-origin-when-cross-origin',

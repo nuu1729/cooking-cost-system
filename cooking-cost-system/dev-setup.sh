@@ -77,37 +77,9 @@ else
     log_warning "frontend/.env は既に存在します"
 fi
 
-# シークレットディレクトリの作成
-log_info "シークレットファイルを作成中..."
-mkdir -p secrets
-
-if [ ! -f secrets/mysql_root_password.txt ]; then
-    echo "rootpassword" > secrets/mysql_root_password.txt
-    log_success "MySQL root password を作成しました"
-fi
-
-if [ ! -f secrets/mysql_password.txt ]; then
-    echo "cooking_password" > secrets/mysql_password.txt
-    log_success "MySQL password を作成しました"
-fi
-
-if [ ! -f secrets/jwt_secret.txt ]; then
-    openssl rand -base64 32 > secrets/jwt_secret.txt
-    log_success "JWT secret を作成しました"
-fi
-
-if [ ! -f secrets/redis_password.txt ]; then
-    openssl rand -base64 16 > secrets/redis_password.txt
-    log_success "Redis password を作成しました"
-fi
-
 # ディレクトリ作成
 log_info "必要なディレクトリを作成中..."
 mkdir -p logs backups uploads
-
-# 権限設定
-chmod 600 secrets/*
-log_success "シークレットファイルの権限を設定しました"
 
 # Docker イメージのビルド
 log_info "Docker イメージをビルド中..."

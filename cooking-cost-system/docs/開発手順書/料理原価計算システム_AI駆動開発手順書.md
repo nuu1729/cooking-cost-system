@@ -71,7 +71,7 @@ AI（Antigravity）を最大限に活用し、高速かつ高品質な開発を�
 | **State Management** | **Jotai** | Atomicな状態管理。シンプルで学習コストが低く、TypeScriptとの親和性が高い。 |
 | **Routing** | **React Router** | SPAのルーティング。宣言的なルーティング定義により保守性が高い。 |
 | **Backend** | **Python + Flask** | シンプルかつ軽量なフレームワーク。AI（LLM）との親和性が高く、将来的なAI機能拡張も見据えて採用。 |
-| **Database** | **MySQL** | 信頼性の高いリレーショナルデータベース。 |
+| **Database** | **Cloudflare D1**（本番）/ **MySQL**（ローカル開発） | 本番は無料枠で運用できる D1（SQLite 互換）を使う。 |
 
 ### 1.4 ディレクトリ構成
 

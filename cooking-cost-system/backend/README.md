@@ -42,10 +42,12 @@ backend/
 
 ## セットアップ
 
+先に MySQL のデータベースを用意します（[プロジェクトの README](../README.md#セットアップ) を参照）。
+
 ```bash
+cp .env.example .env
 python -m venv venv
-venv\Scripts\activate        # Windows
-# source venv/bin/activate   # Mac/Linux
+source venv/bin/activate     # Windows: venv\Scripts\activate
 
 pip install -r requirements.txt
 python app.py
@@ -101,17 +103,17 @@ return error('VALIDATION_ERROR', 'メッセージ')
 
 ---
 
-## 環境設定（config.py）
+## 環境設定
 
-```python
-DB_HOST = 'localhost'
-DB_PORT = 3306
-DB_USER = 'root'
-DB_PASSWORD = ''
-DB_NAME = 'cooking_cost_db'
-JWT_SECRET = 'your-secret-key'
-PORT = 3001
-```
+`APP_ENV` の値で設定クラスを切り替えます。値は環境変数から読み込み、ローカルでは `.env` に書きます（[.env.example](.env.example) を参照）。
+
+| `APP_ENV` | 設定ファイル | データベース |
+|---|---|---|
+| `development` / `test` | `config_development.py` | `DATABASE_URL`（MySQL など） |
+| `staging` | `config_staging.py` | `DATABASE_URL_STAGING` |
+| `production` | `config_production.py` | Cloudflare D1（`CF_ACCOUNT_ID` / `CF_D1_DATABASE_ID` / `CF_D1_API_TOKEN`） |
+
+本番は Render で動かします。設定する値は [Render デプロイ手順](../docs/開発手順書/Renderデプロイ手順.md) を参照してください。
 
 ---
 
