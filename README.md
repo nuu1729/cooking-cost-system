@@ -21,12 +21,8 @@ cooking-cost-system/          ← このリポジトリのルート
 |---------|------|
 | フロントエンド | React 18 + TypeScript, Tailwind CSS, Framer Motion |
 | バックエンド | Python 3.11, Flask, SQLAlchemy, PyJWT |
-| データベース | MySQL 8.0（XAMPP） |
+| データベース | Cloudflare D1（本番）/ MySQL 8.0（ローカル開発） |
 
 ## クイックスタート
 
-```bash
-cd cooking-cost-system
-# backend: python app.py
-# frontend: npm run dev
-```
+ローカルでの起動方法は [セットアップ](cooking-cost-system/README.md#セットアップ)、本番への公開は [Render デプロイ手順](cooking-cost-system/docs/開発手順書/Renderデプロイ手順.md) を参照してください。

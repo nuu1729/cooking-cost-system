@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://typescriptlang.org)
 [![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.x-000000?logo=flask)](https://flask.palletsprojects.com/)
-[![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1?logo=mysql)](https://mysql.com)
+[![Cloudflare D1](https://img.shields.io/badge/Cloudflare-D1-F38020?logo=cloudflare)](https://developers.cloudflare.com/d1/)
 
 ---
 
@@ -31,39 +31,39 @@
 
 ## アーキテクチャ
 
-```
-┌──────────────────┐     HTTP/JSON     ┌──────────────────┐     SQLAlchemy     ┌─────────────────┐
-│   フロントエンド   │ ────────────────▶ │   バックエンド API  │ ─────────────────▶ │   MySQL 8.0     │
-│   React + TS     │                   │   Python Flask   │                   │   (XAMPP)       │
-│   Tailwind CSS   │ ◀──────────────── │   JWT 認証        │                   │                 │
-└──────────────────┘                   └──────────────────┘                   └─────────────────┘
-  localhost:3000                          localhost:3001                          localhost:3306
-```
+| 役割 | 本番 | ローカル開発 |
+|---|---|---|
+| 画面（React + TypeScript） | Cloudflare Workers の静的配信 | Vite（localhost:3000） |
+| API（Python Flask・JWT 認証） | Render（Docker） | Flask（localhost:3001） |
+| データベース | Cloudflare D1 | MySQL 8.0（localhost:3306） |
+
+画面は HTTP/JSON で API を呼び出し、API は SQLAlchemy でデータベースに接続します。画像はデータベースに保存します。
 
 ## セットアップ
 
 ### 前提条件
 
-- Node.js 18+
-- Python 3.11+
-- XAMPP（MySQL 8.0 + phpMyAdmin）
+- Node.js 22
+- Python 3.11
+- MySQL 8.0（XAMPP でも可）
 
 ### 1. データベース
 
-XAMPPのMySQLを起動し、phpMyAdmin で以下を実行します：
+MySQL で以下を実行します。テーブルは、バックエンドの初回起動時に自動で作成されます。
 
 ```sql
-CREATE DATABASE cooking_cost_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE DATABASE cooking_cost_system CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'cooking_user'@'localhost' IDENTIFIED BY 'cooking_password';
+GRANT ALL PRIVILEGES ON cooking_cost_system.* TO 'cooking_user'@'localhost';
 ```
-
-その後、`docs/` に記載のDDLを参照してテーブルを作成してください。
 
 ### 2. バックエンド
 
 ```bash
 cd backend
+cp .env.example .env         # 接続先を変える場合は DATABASE_URL を編集
 python -m venv venv
-venv\Scripts\activate        # Windows
+source venv/bin/activate     # Windows: venv\Scripts\activate
 pip install -r requirements.txt
 python app.py
 # → http://localhost:3001/api
@@ -71,12 +71,22 @@ python app.py
 
 ### 3. フロントエンド
 
+`cooking-cost-system/`（`package-lock.json` のある階層）で実行します。
+
 ```bash
-cd frontend
-npm install
-npm run dev
+npm ci
+npm run dev -w frontend
 # → http://localhost:3000
 ```
+
+## デプロイと運用
+
+`main` にマージすると、画面は GitHub Actions、API は Render が自動でデプロイします。D1 のマイグレーションは、マージする前に手動で適用します。
+
+- [Render デプロイ手順](docs/開発手順書/Renderデプロイ手順.md)
+- [本番 DB マイグレーション手順](docs/開発手順書/本番DBマイグレーション手順.md)
+- [バックアップと復元手順](docs/開発手順書/バックアップと復元手順.md)
+- [ログインできないときの対応手順](docs/開発手順書/ログインできないときの対応手順.md)
 
 ## プロジェクト構成
 

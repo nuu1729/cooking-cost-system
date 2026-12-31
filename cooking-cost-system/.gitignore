@@ -77,7 +77,6 @@ backups/
 
 # マイグレーション SQL は管理対象として追跡する
 # ※ * はサブディレクトリに一致しないため、現在の単一階層構造を維持すること
-!scripts/migrations/*.sql
 !backend/d1/migrations/*.sql
 
 # wrangler のローカル D1 データ
