@@ -5,7 +5,8 @@ audit_logger = logging.getLogger('audit')
 
 
 def _ip() -> str:
-    return request.headers.get('X-Forwarded-For', request.remote_addr) or '-'
+    # X-Forwarded-For は利用者が偽装できるため直接読まず、ProxyFix（app.py）が補正した値を使う
+    return request.remote_addr or '-'
 
 
 def log_login_success(user_id: int, username: str):

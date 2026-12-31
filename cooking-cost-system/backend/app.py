@@ -60,12 +60,13 @@ def create_app():
     is_production = (env == 'production')
 
     # ProxyFix: 本番環境のみ適用（開発時はプロキシがなく X-Forwarded-* を偽装されるリスクがある）
-    # x_for=1: Render のプロキシ 1段のみ信頼。公開先の構成が変わった場合はここを更新すること。
-    #          実際の段数は本番で未確認（Renderデプロイ手順.md の「動作確認」を参照）。
+    # x_for=3: Render では X-Forwarded-For が「利用者, Cloudflare, Render 内部」の順で届く（2026-12-31 に本番で確認）。
+    #          利用者が送った偽の値は先頭に残るため、先頭ではなく後ろから 3 番目を使う。
+    #          公開先を変えたときは確認し直すこと（Renderデプロイ手順.md の「アクセス元の IP の確認」）。
     # x_prefix=0: X-Forwarded-Prefix を使わない構成のため無効（安全側デフォルト）
     #             サブパスへのデプロイが必要になった場合は x_prefix=1 に変更すること。
     if is_production:
-        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_prefix=0)
+        app.wsgi_app = ProxyFix(app.wsgi_app, x_for=3, x_proto=1, x_host=1, x_prefix=0)
 
     cors_origins = [o.strip() for o in app.config['CORS_ORIGIN'].split(',') if o.strip()]
     if not cors_origins:
