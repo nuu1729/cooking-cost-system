@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import '@testing-library/jest-dom/vitest'; // toHaveAttribute などの型（setup.ts は型チェックの対象外）
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -40,5 +41,32 @@ describe('一覧画面', () => {
         // デスクトップ用の表とモバイル用のカードの両方に描画される
         expect((await screen.findAllByText(`品目${TOTAL}`, {}, { timeout: 15000 })).length).toBeGreaterThan(0);
         expect(screen.getByText(String(TOTAL)).closest('.info-badge')).not.toBeNull();
+    }, 30000);
+
+    it('スワイプせずに、ボタンから編集・削除を開ける', async () => {
+        server.use(http.get('*/api/ingredients', () => HttpResponse.json({
+            success: true, count: 1, timestamp: '',
+            data: [{ id: 1, name: 'トマト', price: 150, quantity: 100, unit: 'g', store: '店', genre: '野菜' }],
+        })));
+        render(<MemoryRouter initialEntries={['/list']}><ListPage /></MemoryRouter>);
+
+        const toggle = await screen.findByRole('button', { name: 'トマトの操作を開く' }, { timeout: 15000 });
+        // 閉じている間は、読み上げにもキーボードにも出さない
+        expect(screen.queryByRole('button', { name: 'トマトを削除' })).toBeNull();
+
+        fireEvent.click(toggle);
+        expect(toggle).toHaveAttribute('aria-expanded', 'true');
+        expect(screen.getByRole('button', { name: 'トマトを編集' })).toHaveAttribute('tabindex', '0');
+
+        // Esc で閉じると、ボタンにフォーカスが戻る
+        fireEvent.keyDown(screen.getByRole('button', { name: 'トマトを編集' }), { key: 'Escape' });
+        expect(toggle).toHaveAttribute('aria-expanded', 'false');
+        expect(toggle).toHaveFocus();
+
+        fireEvent.click(toggle);
+        fireEvent.click(screen.getByRole('button', { name: 'トマトを削除' }));
+        expect(await screen.findByRole('dialog', { name: '削除の確認' })).toBeInTheDocument();
+        fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }, 30000);
 });
