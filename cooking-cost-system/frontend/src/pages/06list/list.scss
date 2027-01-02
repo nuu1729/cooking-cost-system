@@ -302,7 +302,7 @@
 .mobile-card-list {
     display: none; // デスクトップでは非表示
 
-    // 文字色と背景は、コントラスト比 4.5:1 以上になる組み合わせにする（WCAG 2.1 AA）
+    // カードの文字色は、白背景とのコントラスト比が 4.5:1 以上になる色にする（WCAG 2.1 AA）
 
     .mobile-loading,
     .mobile-empty {
@@ -356,12 +356,12 @@
                 }
 
                 &--edit {
-                    background: #047857;
+                    background: #10b981;
                     color: white;
                 }
 
                 &--delete {
-                    background: #dc2626;
+                    background: #ef4444;
                     color: white;
                 }
             }
