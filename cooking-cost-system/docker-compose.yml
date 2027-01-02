@@ -12,8 +12,6 @@ services:
     volumes:
       - db_data:/var/lib/mysql
       - ./setup.sql:/docker-entrypoint-initdb.d/01_schema.sql
-      # 開発環境のみ: 本番では以下の行を削除またはコメントアウトしてください
-      - ./seed-test.sql:/docker-entrypoint-initdb.d/02_seed_test.sql
     ports:
       - "3306:3306"
     networks:
