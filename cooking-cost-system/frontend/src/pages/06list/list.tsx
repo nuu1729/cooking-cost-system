@@ -1,8 +1,11 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { motion, AnimatePresence, useMotionValue, animate, PanInfo } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useTransform, animate, PanInfo } from 'framer-motion';
+import { Ellipsis, X } from 'lucide-react';
+import FocusLock from 'react-focus-lock';
 import { toast } from 'react-hot-toast';
 import { ingredientApi, prepApi, dishApi, fetchAllPages } from '@/api';
+import { Button } from '@/components/ui/button';
 import { Ingredient, CompletedFood } from '../../types';
 import './list.scss';
 
@@ -29,6 +32,8 @@ function getDishCostJudgment(item: any): CostJudgment {
 }
 
 // ─── スワイプカード（モバイル専用） ───────────────────────────────
+// 編集・削除は、左へスワイプするか、右端の「⋯」ボタンで開く。
+// ボタンは、スワイプできないスクリーンリーダーやキーボードの利用者のためのもの（#164）。
 // スワイプで露出するアクションボタン領域の幅（px）
 const SWIPE_REVEAL_PX = 120;
 // 開閉を切り替えるスワイプ距離の閾値（px）。左スワイプ（負値）で開く・右スワイプ（正値）で閉じる
@@ -37,6 +42,7 @@ const SWIPE_THRESHOLD = 60;
 
 interface SwipeableCardProps {
     itemId: number;
+    itemName: string;
     swipeOpenId: number | null;
     setSwipeOpenId: (id: number | null) => void;
     onEdit: () => void;
@@ -50,6 +56,7 @@ interface SwipeableCardProps {
 // 内側のドラッグ用 motion.div との二重アニメーションを避ける。
 const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
     itemId,
+    itemName,
     swipeOpenId,
     setSwipeOpenId,
     onEdit,
@@ -57,16 +64,22 @@ const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
     children,
 }, ref) => {
     const x = useMotionValue(0);
+    // 開いても名前などの文字が画面の外へ出ないよう、カードのずれを打ち消す
+    const textX = useTransform(x, (value) => -value);
     const isOpen = swipeOpenId === itemId;
+    const toggleRef = useRef<HTMLButtonElement>(null);
+    // 「⋯」の上からスワイプしたとき、指を離した時点の click で開閉が逆転するのを防ぐ
+    const isDraggingRef = useRef(false);
+    const actionsId = `card-actions-${itemId}`;
 
-    // 他のカードが開いたらこのカードを閉じる
+    // 「⋯」での開閉と、他のカードが開いたときに閉じる動きを反映する
     useEffect(() => {
-        if (!isOpen) {
-            animate(x, 0, { type: 'spring', stiffness: 300, damping: 30 });
-        }
+        animate(x, isOpen ? -SWIPE_REVEAL_PX : 0, { type: 'spring', stiffness: 300, damping: 30 });
     }, [isOpen, x]);
 
     const handleDragEnd = (_: unknown, info: PanInfo) => {
+        // click は dragEnd の直後に発生するため、その後で解除する
+        setTimeout(() => { isDraggingRef.current = false; }, 0);
         // info.offset.x は右スワイプが正値・左スワイプが負値。
         // 閾値未満の小さな移動では現在の開閉状態を維持する（指ブレで反転させない）。
         if (isOpen) {
@@ -93,27 +106,13 @@ const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95 }}
+            onKeyDown={(e) => {
+                if (e.key === 'Escape' && isOpen) {
+                    setSwipeOpenId(null);
+                    toggleRef.current?.focus();
+                }
+            }}
         >
-            {/* スワイプで露出するアクションボタン */}
-            <div className="swipe-actions" aria-hidden={!isOpen}>
-                <button
-                    className="swipe-btn swipe-btn--edit"
-                    onClick={(e) => { e.stopPropagation(); setSwipeOpenId(null); onEdit(); }}
-                    tabIndex={isOpen ? 0 : -1}
-                    aria-label="編集"
-                >
-                    ✏️<span>編集</span>
-                </button>
-                <button
-                    className="swipe-btn swipe-btn--delete"
-                    onClick={(e) => { e.stopPropagation(); setSwipeOpenId(null); onDeleteClick(); }}
-                    tabIndex={isOpen ? 0 : -1}
-                    aria-label="削除"
-                >
-                    🗑️<span>削除</span>
-                </button>
-            </div>
-
             {/* スライドするカード本体 */}
             <motion.div
                 className="swipeable-card-content"
@@ -121,6 +120,7 @@ const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
                 dragConstraints={{ left: -SWIPE_REVEAL_PX, right: 0 }}
                 dragElastic={0.05}
                 style={{ x }}
+                onDragStart={() => { isDraggingRef.current = true; }}
                 onDragEnd={handleDragEnd}
                 onClick={(e) => {
                     // 開いているカードのタップはここで閉じて伝播を止める（アクションボタンと同じ扱い）。
@@ -131,8 +131,48 @@ const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
                     }
                 }}
             >
-                {children}
+                <motion.div className={`card-text ${isOpen ? 'card-text--open' : ''}`} style={{ x: textX }}>
+                    {children}
+                </motion.div>
+                {/* asChild: React 18 では関数コンポーネントの Button に ref を渡せないため、button を直接置く */}
+                <Button asChild variant="ghost" className="size-11 text-slate-500">
+                    <button
+                        ref={toggleRef}
+                        type="button"
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            if (isDraggingRef.current) return;
+                            setSwipeOpenId(isOpen ? null : itemId);
+                        }}
+                        aria-label={`${itemName}の操作を${isOpen ? '閉じる' : '開く'}`}
+                        aria-expanded={isOpen}
+                        aria-controls={actionsId}
+                    >
+                        {isOpen ? <X className="size-5" aria-hidden="true" /> : <Ellipsis className="size-5" aria-hidden="true" />}
+                    </button>
+                </Button>
             </motion.div>
+
+            {/* 開いたときに現れるアクションボタン。Tab で「⋯」の次に来るよう、カード本体の後に置く */}
+            <div id={actionsId} className="swipe-actions" aria-hidden={!isOpen}>
+                <button
+                    className="swipe-btn swipe-btn--edit"
+                    onClick={(e) => { e.stopPropagation(); setSwipeOpenId(null); onEdit(); }}
+                    tabIndex={isOpen ? 0 : -1}
+                    aria-label={`${itemName}を編集`}
+                >
+                    ✏️<span>編集</span>
+                </button>
+                {/* 削除の確認を閉じたときに「⋯」へフォーカスが戻るよう、先に移しておく */}
+                <button
+                    className="swipe-btn swipe-btn--delete"
+                    onClick={(e) => { e.stopPropagation(); toggleRef.current?.focus(); setSwipeOpenId(null); onDeleteClick(); }}
+                    tabIndex={isOpen ? 0 : -1}
+                    aria-label={`${itemName}を削除`}
+                >
+                    🗑️<span>削除</span>
+                </button>
+            </div>
         </motion.div>
     );
 });
@@ -210,6 +250,11 @@ const ListPage: React.FC = () => {
 
     const handleDeleteClick = (type: TabType, item: any) => {
         setDeleteTarget({ type, item });
+        setDeleteError(null);
+    };
+
+    const closeDeleteDialog = () => {
+        setDeleteTarget(null);
         setDeleteError(null);
     };
 
@@ -377,6 +422,7 @@ const ListPage: React.FC = () => {
                                         <SwipeableCard
                                             key={item.id}
                                             itemId={item.id!}
+                                            itemName={item.name}
                                             swipeOpenId={swipeOpenId}
                                             setSwipeOpenId={setSwipeOpenId}
                                             onEdit={() => handleEdit('ingredients', item.id!)}
@@ -397,6 +443,7 @@ const ListPage: React.FC = () => {
                                         <SwipeableCard
                                             key={item.id}
                                             itemId={item.id}
+                                            itemName={item.prep_name || item.name}
                                             swipeOpenId={swipeOpenId}
                                             setSwipeOpenId={setSwipeOpenId}
                                             onEdit={() => handleEdit('preps', item.id)}
@@ -420,6 +467,7 @@ const ListPage: React.FC = () => {
                                             <SwipeableCard
                                                 key={item.id}
                                                 itemId={item.id!}
+                                                itemName={item.name}
                                                 swipeOpenId={swipeOpenId}
                                                 setSwipeOpenId={setSwipeOpenId}
                                                 onEdit={() => handleEdit('dishes', item.id!)}
@@ -447,24 +495,26 @@ const ListPage: React.FC = () => {
             {/* 削除確認モーダル */}
             <AnimatePresence>
                 {deleteTarget && (
-                    <div className="modal-overlay">
-                        <motion.div className="confirm-modal" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}>
-                            <h2>削除の確認</h2>
-                            <p>「<strong>{deleteTarget.item.name || deleteTarget.item.prep_name}</strong>」を本当に削除しますか？</p>
-                            {deleteError ? (
-                                <p className="error-text">{deleteError}</p>
-                            ) : (
-                                <p className="warning-text">この操作は取り消せません。</p>
-                            )}
-                            <div className="modal-actions">
-                                <button className="btn-cancel" onClick={() => { setDeleteTarget(null); setDeleteError(null); }}>
-                                    {deleteError ? '閉じる' : 'キャンセル'}
-                                </button>
-                                {!deleteError && (
-                                    <button className="btn-danger" onClick={confirmDelete}>保存して削除</button>
+                    <div className="modal-overlay" onKeyDown={(e) => { if (e.key === 'Escape') closeDeleteDialog(); }}>
+                        <FocusLock returnFocus>
+                            <motion.div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}>
+                                <h2 id="delete-dialog-title">削除の確認</h2>
+                                <p>「<strong>{deleteTarget.item.name || deleteTarget.item.prep_name}</strong>」を本当に削除しますか？</p>
+                                {deleteError ? (
+                                    <p className="error-text">{deleteError}</p>
+                                ) : (
+                                    <p className="warning-text">この操作は取り消せません。</p>
                                 )}
-                            </div>
-                        </motion.div>
+                                <div className="modal-actions">
+                                    <button className="btn-cancel" onClick={closeDeleteDialog}>
+                                        {deleteError ? '閉じる' : 'キャンセル'}
+                                    </button>
+                                    {!deleteError && (
+                                        <button className="btn-danger" onClick={confirmDelete}>保存して削除</button>
+                                    )}
+                                </div>
+                            </motion.div>
+                        </FocusLock>
                     </div>
                 )}
             </AnimatePresence>

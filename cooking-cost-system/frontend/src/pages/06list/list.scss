@@ -371,8 +371,11 @@
 
         // スライドするカード本体
         .swipeable-card-content {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
             background: white;
-            padding: 0.85rem 1rem;
+            padding: 0.85rem 0.5rem 0.85rem 1rem;
             position: relative;
             z-index: 1;
             touch-action: pan-y; // 縦スクロールは妨げない
@@ -381,6 +384,14 @@
 
             &:active {
                 cursor: grabbing;
+            }
+
+            .card-text {
+                flex: 1;
+                min-width: 0;
+
+                // 編集・削除ボタンと重ならないよう、その幅（120px）だけ狭める
+                &--open { margin-right: 120px; }
             }
 
             .card-name {
