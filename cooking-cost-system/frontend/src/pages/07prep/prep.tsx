@@ -12,7 +12,13 @@ import { Label } from '@/components/ui/label';
 import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
 import './prep.scss';
 
+/** 編集中にメニューから新規登録を開くと、URL の id だけが変わる。前の内容を引き継がないよう、作り直す */
 const PrepPage: React.FC = () => {
+    const [searchParams] = useSearchParams();
+    return <PrepForm key={searchParams.get('id') ?? 'new'} />;
+};
+
+const PrepForm: React.FC = () => {
     const navigate = useNavigate();
 
     // --- State: 左カラム ---
@@ -104,6 +110,12 @@ const PrepPage: React.FC = () => {
     }, [items]);
 
     // --- Handlers ---
+    /** 左カラムの入力と、リストの編集状態を元に戻す */
+    const clearInput = () => {
+        setIsEditing(null);
+        setSearchTerm(''); setSelectedIngredient(null); setAmount(''); setAmountError(''); setCalculatedCost(0);
+    };
+
     const handleSelectIngredient = (ing: Ingredient) => {
         setSelectedIngredient(ing);
         setSearchTerm(ing.name);
@@ -139,13 +151,12 @@ const PrepPage: React.FC = () => {
 
         if (isEditing) {
             setItems(prev => prev.map(item => item.id === isEditing ? newItem : item));
-            setIsEditing(null);
             toast.success('更新しました');
         } else {
             setItems(prev => [...prev, newItem]);
             toast.success('リストに追加しました');
         }
-        setSearchTerm(''); setSelectedIngredient(null); setAmount(''); setCalculatedCost(0);
+        clearInput();
     };
 
     const handleEditItem = (item: PrepItem) => {
@@ -158,10 +169,14 @@ const PrepPage: React.FC = () => {
 
     const handleDeleteItem = (id: string) => {
         setItems(prev => prev.filter(item => item.id !== id));
+        if (isEditing === id) clearInput();
         toast.success('削除しました');
     };
 
     const handleConfirm = () => {
+        if (isEditing) {
+            toast.error('編集中の食材があります。「変更を保存」か「キャンセル」を押してください'); return;
+        }
         if (!prepName) { toast.error('仕込み名を入力してください'); return; }
         if (yieldAmount === '' || !/^\d+(\.\d+)?$/.test(yieldAmount)) {
             setYieldAmountError('半角数字で入力してください');
@@ -244,7 +259,12 @@ const PrepPage: React.FC = () => {
                                 type="text"
                                 className={recipeInput()}
                                 value={searchTerm}
-                                onChange={(e) => { setSearchTerm(e.target.value); setShowSuggestions(true); }}
+                                aria-describedby={searchTerm !== '' && !selectedIngredient ? 'prep-search-hint' : undefined}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setSelectedIngredient(null); // 書き換える前に選んだ食材のまま追加されるのを防ぐ
+                                    setShowSuggestions(true);
+                                }}
                                 onFocus={() => setShowSuggestions(true)}
                                 placeholder="例：トマト"
                             />
@@ -270,6 +290,9 @@ const PrepPage: React.FC = () => {
                                 </ul>
                             )}
                         </div>
+                        {searchTerm !== '' && !selectedIngredient && (
+                            <p id="prep-search-hint" className="mt-0.5 text-xs text-[#666]">候補から食材を選んでください</p>
+                        )}
                     </div>
 
                     {/* 量 */}
@@ -324,7 +347,7 @@ const PrepPage: React.FC = () => {
                     </Button>
 
                     {isEditing && (
-                        <Button onClick={() => { setIsEditing(null); setSearchTerm(''); setSelectedIngredient(null); setAmount(''); }} {...RECIPE_BUTTON.cancelEdit}>
+                        <Button onClick={clearInput} {...RECIPE_BUTTON.cancelEdit}>
                             キャンセル
                         </Button>
                     )}

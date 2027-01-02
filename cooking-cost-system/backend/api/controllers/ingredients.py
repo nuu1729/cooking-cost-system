@@ -170,6 +170,15 @@ def update_ingredient(item_id):
         return error('NOT_FOUND', '食材が見つかりません', 404)
 
     body = request.get_json(silent=True) or {}
+    if 'unit' in body and (body['unit'] or '').strip() != item.unit:
+        # 仕込みの使用量は食材の単位で保存しているため、単位だけ変えると 20g が 20個 として計算される
+        used_in = db.session.query(Item.name).join(
+            ItemRelation, ItemRelation.parent_item_id == Item.id
+        ).filter(ItemRelation.child_item_id == item_id).first()
+        if used_in:
+            return error(
+                'CONFLICT',
+                f'この食材は「{used_in.name}」で使用中のため、単位は変更できません。別の食材として登録してください', 409)
     if 'name' in body:
         v = (body['name'] or '').strip()
         if not v:

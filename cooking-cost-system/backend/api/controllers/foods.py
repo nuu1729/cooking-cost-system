@@ -39,6 +39,16 @@ def list_foods():
     return success([i.to_dict() for i in items], count=total)
 
 
+def _name_conflict(name, own_id=None):
+    """同じ名前のお品があれば 409 を返す。"""
+    duplicate = Item.query.filter(
+        Item.item_type == ITEM_TYPE, Item.user_id == g.user_id, Item.name == name, Item.id != (own_id or 0)
+    ).first()
+    if duplicate:
+        return error('CONFLICT', f'「{name}」という名前のお品は、すでに登録されています', 409)
+    return None
+
+
 # POST /api/foods
 @foods_bp.route('', methods=['POST'])
 @require_auth
@@ -60,6 +70,10 @@ def create_food():
         return error('VALIDATION_ERROR', 'selling_price は 0 以上で入力してください')
     if not items_list:
         return error('VALIDATION_ERROR', '仕込み品を 1 件以上選択してください')
+
+    conflict = _name_conflict(name)
+    if conflict:
+        return conflict
 
     prep_ids = [i.get('prep_id') for i in items_list]
     preps = {
@@ -84,30 +98,6 @@ def create_food():
 
     total_cost = round(total_cost, 2)
     unit_price = round(total_cost / float(quantity), 4)
-
-    existing = Item.query.filter_by(item_type=ITEM_TYPE, name=name, user_id=g.user_id).first()
-    if existing:
-        existing.quantity = quantity
-        existing.unit = unit
-        existing.price = total_cost
-        existing.unit_price = unit_price
-        if selling_price is not None:
-            existing.selling_price = selling_price
-        if genre is not None:
-            existing.genre = genre
-        if description is not None:
-            existing.description = description
-        ItemRelation.query.filter_by(parent_item_id=existing.id).delete()
-        db.session.flush()
-        for r in relations:
-            db.session.add(ItemRelation(
-                parent_item_id=existing.id,
-                child_item_id=r['prep_id'],
-                amount=r['amount'],
-                cost=r['cost']
-            ))
-        db.session.commit()
-        return success(existing.to_dict(), message='お品を更新しました')
 
     food = Item(
         name=name, item_type=ITEM_TYPE, store='自家製',
@@ -177,7 +167,12 @@ def update_food(item_id):
 
     body = request.get_json(silent=True) or {}
     if 'name' in body:
-        food.name = (body['name'] or '').strip()
+        name = (body['name'] or '').strip()
+        if name != food.name:
+            conflict = _name_conflict(name, food.id)
+            if conflict:
+                return conflict
+        food.name = name
     food.unit = 'g'
     if 'genre' in body:
         food.genre = body['genre']

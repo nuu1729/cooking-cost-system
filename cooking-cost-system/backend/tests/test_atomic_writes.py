@@ -34,14 +34,10 @@ def menu(client):
 OPERATIONS = {
     '仕込みの登録': ('POST', '/api/preps', lambda m: {
         'name': '新しい仕込み', 'quantity': 1, 'items': [{'ingredient_id': m['ingredient'], 'amount': 1}]}),
-    '同名の仕込みの上書き': ('POST', '/api/preps', lambda m: {
-        'name': '炒め玉ねぎ', 'quantity': 5, 'items': [{'ingredient_id': m['ingredient'], 'amount': 1}]}),
     '仕込みの更新': ('PUT', '/api/preps/{prep}', lambda m: {
         'name': '改名', 'items': [{'ingredient_id': m['ingredient'], 'amount': 40}]}),
     'お品の登録': ('POST', '/api/foods', lambda m: {
         'name': '新しいお品', 'items': [{'prep_id': m['prep'], 'amount': 1}]}),
-    '同名のお品の上書き': ('POST', '/api/foods', lambda m: {
-        'name': 'カレー', 'items': [{'prep_id': m['prep'], 'amount': 1}]}),
     'お品の更新': ('PUT', '/api/foods/{food}', lambda m: {
         'name': '改名', 'items': [{'prep_id': m['prep'], 'amount': 1}]}),
     '購入先の改名': ('PUT', '/api/stores/{store}', lambda m: {'name': '新しい店'}),

@@ -61,6 +61,16 @@ def list_preps():
     return success(result, count=total)
 
 
+def _name_conflict(name, own_id=None):
+    """同じ名前の仕込みがあれば 409 を返す。"""
+    duplicate = Item.query.filter(
+        Item.item_type == ITEM_TYPE, Item.user_id == g.user_id, Item.name == name, Item.id != (own_id or 0)
+    ).first()
+    if duplicate:
+        return error('CONFLICT', f'「{name}」という名前の仕込みは、すでに登録されています', 409)
+    return None
+
+
 # POST /api/preps
 @preps_bp.route('', methods=['POST'])
 @require_auth
@@ -79,6 +89,10 @@ def create_prep():
         return error('VALIDATION_ERROR', 'quantity は 0 より大きい値で入力してください')
     if not items_list:
         return error('VALIDATION_ERROR', '食材を 1 件以上選択してください')
+
+    conflict = _name_conflict(name)
+    if conflict:
+        return conflict
 
     ingredient_ids = [i.get('ingredient_id') for i in items_list]
     ingredients = {
@@ -102,28 +116,6 @@ def create_prep():
 
     total_cost = round(total_cost, 2)
     unit_price = round(total_cost / float(quantity), 4)
-
-    existing = Item.query.filter_by(item_type=ITEM_TYPE, name=name, user_id=g.user_id).first()
-    if existing:
-        existing.quantity = quantity
-        existing.unit = unit
-        existing.price = total_cost
-        existing.unit_price = unit_price
-        if genre is not None:
-            existing.genre = genre
-        if description is not None:
-            existing.description = description
-        ItemRelation.query.filter_by(parent_item_id=existing.id).delete()
-        db.session.flush()
-        for r in relations:
-            db.session.add(ItemRelation(
-                parent_item_id=existing.id,
-                child_item_id=r['ingredient_id'],
-                amount=r['amount'],
-                cost=r['cost']
-            ))
-        db.session.commit()
-        return success(existing.to_dict(), message='仕込みを更新しました')
 
     prep = Item(
         name=name, item_type=ITEM_TYPE, store='自家製',
@@ -215,7 +207,10 @@ def update_prep(item_id):
     description = body.get('description')
     items_list = body.get('items')
 
-    if name:
+    if name and name != prep.name:
+        conflict = _name_conflict(name, prep.id)
+        if conflict:
+            return conflict
         prep.name = name
     if quantity is not None:
         if float(quantity) <= 0:

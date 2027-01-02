@@ -65,6 +65,7 @@ declare global {
 
 interface FormData {
     id: number | null;
+    nameBefore: string;
     name: string;
     priceBefore: string;
     priceAfter: string;
@@ -78,6 +79,7 @@ const EditIngredientPage: React.FC = () => {
     const navigate = useNavigate();
     const [formData, setFormData] = useState<FormData>({
         id: null,
+        nameBefore: '',
         name: '',
         priceBefore: '0',
         priceAfter: '',
@@ -165,6 +167,7 @@ const EditIngredientPage: React.FC = () => {
         const genreIdStr = item.genre_id ? item.genre_id.toString() : '';
         setFormData({
             id: item.id || null,
+            nameBefore: item.name,
             name: item.name,
             priceBefore: item.price.toString(),
             priceAfter: item.price.toString(),
@@ -173,7 +176,7 @@ const EditIngredientPage: React.FC = () => {
             supplier_id: storeIdFromItem ? storeIdFromItem.toString() : '',
             genre_id: genreIdStr
         });
-        setSearchQuery(item.name);
+        setSearchQuery('');
         setSearchResults([]);
         setShowResults(false);
         setErrors({});
@@ -280,7 +283,7 @@ const EditIngredientPage: React.FC = () => {
             const response = await ingredientApi.update(formData.id, updatePayload);
             if (response.success) {
                 toast.success('食材情報を更新しました！');
-                setFormData({ id: null, name: '', priceBefore: '0', priceAfter: '', quantity: '', unit: 'g', supplier_id: '', genre_id: '' });
+                setFormData({ id: null, nameBefore: '', name: '', priceBefore: '0', priceAfter: '', quantity: '', unit: 'g', supplier_id: '', genre_id: '' });
                 setSearchQuery('');
                 setErrors({});
                 setIsConfirming(false);
@@ -397,15 +400,11 @@ const EditIngredientPage: React.FC = () => {
                         </AnimatePresence>
 
                         <form onSubmit={handlePreSubmit} className="space-y-6 md:space-y-4">
-                            {/* 商品名 (検索) */}
+                            {/* 編集する食材の検索 */}
                             <div className="space-y-2 relative" ref={searchRef}>
-                                <Label htmlFor="edit-name" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
-                                    <span>商品名 (検索)</span>
-                                    {errors.name && <span className="text-sm text-red-700 font-normal">入力してください</span>}
-                                </Label>
-                                <Input id="edit-name" type="text" name="name" value={searchQuery}
-                                    aria-invalid={!!errors.name}
-                                    onChange={(e) => { setSearchQuery(e.target.value); setShowResults(true); setFormData(prev => ({ ...prev, name: e.target.value })); }}
+                                <Label htmlFor="edit-search" className="text-lg font-bold text-gray-700 ml-1">編集する食材を検索</Label>
+                                <Input id="edit-search" type="text" value={searchQuery}
+                                    onChange={(e) => { setSearchQuery(e.target.value); setShowResults(true); }}
                                     onFocus={() => setShowResults(true)} placeholder="例：トマト" autoComplete="off"
                                     className={FORM_INPUT_BASE} />
                                 <AnimatePresence>
@@ -423,6 +422,17 @@ const EditIngredientPage: React.FC = () => {
                                         </motion.div>
                                     )}
                                 </AnimatePresence>
+                            </div>
+
+                            {/* 商品名 */}
+                            <div className="space-y-2">
+                                <Label htmlFor="edit-name" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
+                                    <span>商品名</span>
+                                    {errors.name && <span className="text-sm text-red-700 font-normal">{errors.name}</span>}
+                                </Label>
+                                <Input id="edit-name" type="text" name="name" value={formData.name} onChange={handleChange} autoComplete="off"
+                                    aria-invalid={!!errors.name}
+                                    className={FORM_INPUT_BASE} />
                             </div>
 
                             {/* 価格 (Before & After) */}
@@ -578,7 +588,12 @@ const EditIngredientPage: React.FC = () => {
                                 <div className="bg-gray-50 rounded-3xl p-8 space-y-4 border border-gray-100">
                                     <div className="flex justify-between border-b border-gray-200 pb-3">
                                         <span className="text-gray-500 font-bold">商品名</span>
-                                        <span className="text-gray-800 font-black">{formData.name}</span>
+                                        <span className="text-right text-gray-800 font-black">
+                                            {formData.name !== formData.nameBefore && (
+                                                <span className="mr-2 text-gray-400 font-bold line-through">{formData.nameBefore}</span>
+                                            )}
+                                            {formData.name}
+                                        </span>
                                     </div>
                                     <div className="flex justify-between border-b border-gray-200 pb-3">
                                         <span className="text-gray-500 font-bold">価格 (変更前)</span>
