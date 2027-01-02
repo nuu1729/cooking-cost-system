@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { genreApi, Genre } from '@/api';
 import toast from 'react-hot-toast';
+import LoadError from '@/components/common/LoadError';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,6 +22,7 @@ const GenresPage: React.FC = () => {
     const [nameInput, setNameInput] = useState('');
     const [selectedId, setSelectedId] = useState<number | null>(null);
     const [isLoading, setIsLoading] = useState(false);
+    const [listStatus, setListStatus] = useState<'loading' | 'loaded' | 'failed'>('loading');
     const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
 
     const loadGenres = async () => {
@@ -29,8 +31,9 @@ const GenresPage: React.FC = () => {
             if (res.success && res.data) {
                 setGenres(res.data);
             }
+            setListStatus('loaded');
         } catch {
-            // エラーは API クライアントが通知する
+            setListStatus('failed');
         }
     };
 
@@ -212,12 +215,14 @@ const GenresPage: React.FC = () => {
                         <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
                             <div className="px-8 py-5 border-b border-gray-100 flex items-center justify-between">
                                 <h2 className="font-bold text-gray-700">登録済みジャンル</h2>
-                                <span className="text-sm text-gray-400">{genres.length} 件</span>
+                                <span className="text-sm text-gray-400">{listStatus === 'loaded' ? genres.length : '-'} 件</span>
                             </div>
 
-                            {genres.length === 0 ? (
+                            {listStatus === 'failed' ? (
+                                <LoadError onRetry={() => { setListStatus('loading'); loadGenres(); }} />
+                            ) : genres.length === 0 ? (
                                 <div className="px-8 py-16 text-center text-gray-400">
-                                    ジャンルが登録されていません
+                                    {listStatus === 'loading' ? '読み込み中...' : 'ジャンルが登録されていません'}
                                 </div>
                             ) : (
                                 <ul className="divide-y divide-gray-50">

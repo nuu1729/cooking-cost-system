@@ -80,9 +80,9 @@ def register():
     password = body.get('password') or ''
 
     if not username or not email or not password:
-        return error('VALIDATION_ERROR', 'username・email・password は必須です')
+        return error('VALIDATION_ERROR', 'お名前・メールアドレス・パスワードは必須です')
     if len(username) < 3 or len(username) > 50:
-        return error('VALIDATION_ERROR', 'username は 3〜50 文字で入力してください')
+        return error('VALIDATION_ERROR', 'お名前は3〜50文字で入力してください')
     pw_error = _validate_password(password)
     if pw_error:
         return error('VALIDATION_ERROR', pw_error)
@@ -106,7 +106,7 @@ def register():
     # メール確認が完了するまではログインさせない（トークンは発行しない）
     return success(
         {'user': user.to_dict()},
-        message='確認メールを送信しました。メール内のリンクからメールアドレスの確認を完了してください。',
+        message='登録を受け付けました。管理者の確認が終わると、ログインできるようになります。',
         status=201,
     )
 
@@ -145,7 +145,7 @@ def login():
         # ユーザー名でログインした場合でもフロントエンドが再送先の
         # メールアドレスを特定できるよう、ここで明示的に返す。
         return error(
-            'EMAIL_NOT_VERIFIED', 'メールアドレスが確認されていません。確認メールをご確認ください。', 403,
+            'EMAIL_NOT_VERIFIED', '管理者の確認がまだ終わっていません。連絡をお待ちください。', 403,
             data={'email': user.email},
         )
 
@@ -270,7 +270,7 @@ def update_profile():
 
     if new_username:
         if len(new_username) < 3 or len(new_username) > 50:
-            return error('VALIDATION_ERROR', 'username は 3〜50 文字で入力してください')
+            return error('VALIDATION_ERROR', '表示名は3〜50文字で入力してください')
         dup = User.query.filter(User.username == new_username, User.id != user.id).first()
         if dup:
             return error('CONFLICT', 'そのユーザー名は既に使用されています', 409)

@@ -95,4 +95,17 @@ describe('仕込み画面で、意図しない内容のまま確定させない'
         await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('仕込み名').value).toBe(''));
         expect(screen.queryByText('玉ねぎ')).toBeNull();
     });
+
+    it('1円未満の原価も0円にせず、そのまま合計する', async () => {
+        server.use(http.get('*/api/ingredients/search', () => HttpResponse.json({
+            success: true, data: [{ id: 3, name: '塩', price: 100, quantity: 1000, unit: 'g', store: '店' }],
+        })));
+        await openSaved();
+        await userEvent.type(screen.getByLabelText('商品名（検索）'), '塩');
+        await userEvent.click(await screen.findByRole('button', { name: /塩/ }));
+        await userEvent.type(screen.getByLabelText('量'), '3');
+        await screen.findByDisplayValue('0.3');
+        await userEvent.click(button(/リスト/));
+        await waitFor(() => expect(document.body.textContent).toContain('20.3'));
+    }, 15000);
 });

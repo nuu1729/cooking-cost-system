@@ -5,7 +5,7 @@ import * as yup from 'yup';
 import { motion } from 'framer-motion';
 import FocusLock from 'react-focus-lock';
 import { useNavigate } from 'react-router-dom';
-import { signinApi, authApi } from '@/api';
+import { signinApi } from '@/api';
 import { CircleUserRound, X } from 'lucide-react';
 import AuthField from '@/components/features/AuthField';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,10 @@ import { AUTH_BUTTON } from '@/lib/ui-classes';
 const schema = yup.object({
     name: yup
         .string()
-        .required('お名前は必須です'),
+        .trim()
+        .required('お名前は必須です')
+        .min(3, 'お名前は3文字以上で入力してください')
+        .max(50, 'お名前は50文字以内で入力してください'),
     email: yup
         .string()
         .email('有効なメールアドレスを入力してください')
@@ -44,10 +47,8 @@ const SignupPage: React.FC = () => {
     const [isRegistering, setIsRegistering] = useState(false);
     const [pendingData, setPendingData] = useState<FormData | null>(null);
 
-    // Registration Complete State（メール確認待ち）
+    // Registration Complete State（管理者の確認待ち）
     const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
-    const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
-    const [resendError, setResendError] = useState<string | null>(null);
 
     const {
         register,
@@ -92,45 +93,19 @@ const SignupPage: React.FC = () => {
         }
     };
 
-    const handleResendVerification = async () => {
-        if (!registeredEmail) return;
-        setResendState('sending');
-        setResendError(null);
-        try {
-            await authApi.resendVerification(registeredEmail);
-            setResendState('sent');
-        } catch {
-            setResendState('idle');
-            setResendError('送信に失敗しました。時間をおいて再度お試しください。');
-        }
-    };
-
-    // サインアップ完了 → メール確認待ち画面
+    // 独自ドメインがなく、利用者には確認メールが届かないため、管理者が確認済みにする
+    // （docs/開発手順書/ログインできないときの対応手順.md）
     if (registeredEmail) {
         return (
             <div className="min-h-screen-dvh w-full bg-white flex flex-col items-center justify-center font-sans text-gray-800 px-4">
                 <div className="bg-[#D9D9D9] p-8 rounded-[30px] shadow-lg w-full max-w-md text-center">
-                    <h2 className="text-2xl font-bold mb-4">確認メールを送信しました</h2>
+                    <h2 className="text-2xl font-bold mb-4">登録を受け付けました</h2>
                     <p className="text-sm text-gray-700 mb-2">
-                        <span className="font-semibold">{registeredEmail}</span> 宛に確認メールを送信しました。
+                        <span className="font-semibold">{registeredEmail}</span> で登録しました。
                     </p>
                     <p className="text-sm text-gray-700 mb-6">
-                        メール内のリンクをクリックして、メールアドレスの確認を完了してください。
+                        管理者の確認が終わると、ログインできるようになります。登録したことを管理者に伝えて、連絡をお待ちください。
                     </p>
-
-                    <Button type="button"
-                        onClick={handleResendVerification}
-                        disabled={resendState === 'sending'}
-                        variant="ghost" className={`${AUTH_BUTTON.primary} mb-3`}
-                    >
-                        {resendState === 'sending' ? '送信中...' : '確認メールを再送する'}
-                    </Button>
-                    {resendState === 'sent' && (
-                        <p role="status" className="text-xs text-green-800 mb-3">確認メールを再送しました。</p>
-                    )}
-                    {resendError && (
-                        <p role="alert" className="text-xs text-red-700 mb-3">{resendError}</p>
-                    )}
 
                     <Button type="button"
                         onClick={() => navigate('/login')}

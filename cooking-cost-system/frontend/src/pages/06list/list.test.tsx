@@ -72,4 +72,21 @@ describe('一覧画面', () => {
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }, 30000);
+
+    it('読み込めなかったときは、0件とは表示せず、再読み込みできる', async () => {
+        let fails = true;
+        server.use(http.get('*/api/ingredients', () => fails
+            ? HttpResponse.json({ success: false, message: 'エラー' }, { status: 500 })
+            : HttpResponse.json({ success: true, data: [], count: 0, timestamp: '' })));
+        render(<MemoryRouter initialEntries={['/list']}><ListPage /></MemoryRouter>);
+
+        const retry = await screen.findAllByRole('button', { name: '再読み込み' }, { timeout: 15000 });
+        expect(screen.queryByText('データがありません')).toBeNull();
+        expect(document.querySelector('.info-badge')).toHaveTextContent('全：- 件');
+
+        fails = false;
+        fireEvent.click(retry[0]);
+        await screen.findAllByText('データがありません', {}, { timeout: 15000 });
+        expect(screen.queryByRole('button', { name: '再読み込み' })).toBeNull();
+    }, 30000);
 });

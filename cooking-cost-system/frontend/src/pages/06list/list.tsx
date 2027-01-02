@@ -5,6 +5,7 @@ import { Ellipsis, X } from 'lucide-react';
 import FocusLock from 'react-focus-lock';
 import { toast } from 'react-hot-toast';
 import { ingredientApi, prepApi, dishApi, fetchAllPages } from '@/api';
+import LoadError from '@/components/common/LoadError';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Ingredient, CompletedFood } from '../../types';
@@ -219,7 +220,10 @@ const ListPage: React.FC = () => {
     const [preps, setPreps] = useState<any[]>([]);
     const [dishes, setDishes] = useState<CompletedFood[]>([]);
     const [counts, setCounts] = useState({ ingredients: 0, preps: 0, dishes: 0 });
-    const [isLoading, setIsLoading] = useState(false);
+    const [isLoading, setIsLoading] = useState(true);
+    const [hasLoadError, setHasLoadError] = useState(false);
+    // 入力を続けると前の検索の応答があとから届くことがあるため、最後の検索の結果だけを使う
+    const latestRequest = useRef(0);
     const [deleteTarget, setDeleteTarget] = useState<{ type: TabType; item: any } | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -236,7 +240,10 @@ const ListPage: React.FC = () => {
     }, [deleteError]);
 
     const fetchData = useCallback(async () => {
+        const request = ++latestRequest.current;
+        const isLatest = () => request === latestRequest.current;
         setIsLoading(true);
+        setHasLoadError(false);
         try {
             if (activeTab === 'ingredients') {
                 const res = await fetchAllPages(page => ingredientApi.getAll({
@@ -245,31 +252,34 @@ const ListPage: React.FC = () => {
                     sortOrder: 'ASC',
                     ...page
                 }));
-                if (res.success && res.data) {
+                if (isLatest() && res.success && res.data) {
                     setIngredients(res.data);
                     setCounts(prev => ({ ...prev, ingredients: res.data?.length || 0 }));
                 }
             } else if (activeTab === 'preps') {
                 const res = await fetchAllPages(page => prepApi.getAll({ name: searchTerms.preps, ...page }));
-                if (res.success && res.data) {
+                if (isLatest() && res.success && res.data) {
                     setPreps(res.data);
                     setCounts(prev => ({ ...prev, preps: res.data?.length || 0 }));
                 }
             } else if (activeTab === 'dishes') {
                 const res = await fetchAllPages(page => dishApi.getAll({ name: searchTerms.dishes, ...page }));
-                if (res.success && res.data) {
+                if (isLatest() && res.success && res.data) {
                     setDishes(res.data);
                     setCounts(prev => ({ ...prev, dishes: res.data?.length || 0 }));
                 }
             }
         } catch (error) {
             console.error(`Failed to fetch ${activeTab}`, error);
+            if (isLatest()) setHasLoadError(true);
         } finally {
-            setIsLoading(false);
+            if (isLatest()) setIsLoading(false);
         }
     }, [activeTab, searchTerms]);
 
     useEffect(() => {
+        latestRequest.current += 1;
+        setIsLoading(true); // 読み込む前に「データがありません」と表示しない
         const timer = setTimeout(fetchData, 300);
         return () => clearTimeout(timer);
     }, [fetchData]);
@@ -357,7 +367,7 @@ const ListPage: React.FC = () => {
 
             {/* コントロールバー */}
             <div className="control-bar">
-                <div className="info-badge">全：<span>{currentCount}</span> 件</div>
+                <div className="info-badge">全：<span>{hasLoadError ? '-' : currentCount}</span> 件</div>
                 <div className="search-box">
                     <span className="search-icon" aria-hidden="true">🔍</span>
                     <Input
@@ -391,6 +401,8 @@ const ListPage: React.FC = () => {
                                 <motion.tr initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                                     <td colSpan={columnCount} className="loading-cell">読み込み中...</td>
                                 </motion.tr>
+                            ) : hasLoadError ? (
+                                <tr><td colSpan={columnCount}><LoadError onRetry={fetchData} /></td></tr>
                             ) : (
                                 <>
                                     {activeTab === 'ingredients' && ingredients.map((item) => (
@@ -464,6 +476,8 @@ const ListPage: React.FC = () => {
                         <motion.div key="loading" className="mobile-loading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                             読み込み中...
                         </motion.div>
+                    ) : hasLoadError ? (
+                        <LoadError key="error" onRetry={fetchData} />
                     ) : (
                         <>
                             {activeTab === 'ingredients' && (

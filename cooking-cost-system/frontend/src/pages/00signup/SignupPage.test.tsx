@@ -29,6 +29,15 @@ it('入力した内容でアカウントを作成できる', async () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'アカウント作成' }));
     await userEvent.click(await screen.findByRole('button', { name: 'この内容でアカウントを作成する' }));
-    await screen.findByText('確認メールを送信しました');
+    await screen.findByText('登録を受け付けました');
+    // 確認メールは利用者に届かないため、届くように見える案内を出さない
+    expect(screen.queryByText(/確認メール/)).toBeNull();
     expect(body).toEqual({ username: 'demo', email: 'demo@example.com', password: 'Dummy1234' });
 }, 30000);
+
+it('お名前が短いときは、入力欄の下で知らせる', async () => {
+    render(<MemoryRouter><SignupPage /></MemoryRouter>);
+    await userEvent.type(screen.getByLabelText('お名前'), ' 山田 ');
+    await userEvent.click(screen.getByRole('button', { name: 'アカウント作成' }));
+    await screen.findByText('お名前は3文字以上で入力してください');
+}, 15000);
