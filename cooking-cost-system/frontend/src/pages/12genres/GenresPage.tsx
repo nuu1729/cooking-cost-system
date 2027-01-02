@@ -109,7 +109,7 @@ const GenresPage: React.FC = () => {
     const selectedGenre = genres.find(g => g.id === selectedId);
 
     return (
-        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 px-4">
+        <div className="min-h-[calc(100vh-var(--spacing-header))] bg-[#f9f9f9] py-16 px-4">
             <div className="max-w-5xl mx-auto">
 
                 {/* Header */}
@@ -265,7 +265,7 @@ const GenresPage: React.FC = () => {
             {/* Delete Confirmation Modal */}
             <AnimatePresence>
                 {deleteConfirmId !== null && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
                         <motion.div
                             initial={{ opacity: 0 }}
                             animate={{ opacity: 1 }}

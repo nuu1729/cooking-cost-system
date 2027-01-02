@@ -146,7 +146,7 @@ const SignupPage: React.FC = () => {
     return (
         <div className="min-h-screen-dvh w-full bg-white flex flex-col font-sans text-gray-800">
             {/* Header */}
-            <header className="h-[80px] bg-[#d9d9d9] flex items-center px-8 border-b border-gray-300">
+            <header className="h-header bg-[#d9d9d9] flex items-center px-8 border-b border-gray-300">
                 <h2 className="text-xl font-bold text-black tracking-tight">
                     料理原価計算システム
                 </h2>
@@ -369,7 +369,7 @@ const SignupPage: React.FC = () => {
 
             {/* Confirmation Modal */}
             {isConfirmOpen && pendingData && (
-                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+                 <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 px-4">
                  <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-2xl relative">
                      <button onClick={() => setIsConfirmOpen(false)} className="absolute top-4 right-4 text-gray-500 hover:text-black">
                          ✕
@@ -421,7 +421,7 @@ const SignupPage: React.FC = () => {
 const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4">
+        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 px-4">
             <div className="bg-white rounded-lg p-6 max-w-lg w-full shadow-2xl relative">
                 <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-black">
                     ✕

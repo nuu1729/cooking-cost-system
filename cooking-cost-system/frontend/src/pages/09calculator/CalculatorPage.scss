@@ -1,3 +1,5 @@
+@use '../../styles/responsive' as *;
+
 /* ================================================
    販売価格シミュレーターページ
    ================================================ */
@@ -36,7 +38,7 @@ $j-danger-bg       : #fff0ee;
   &::-webkit-scrollbar { width: 6px; }
   &::-webkit-scrollbar-thumb { background: #bbb; border-radius: 6px; }
 
-  @media (max-width: 640px) {
+  @include mobile {
     padding: 1rem;
     height: auto;
     overflow: visible;
@@ -55,7 +57,7 @@ $j-danger-bg       : #fff0ee;
 
   // 641px〜900px はタブレット扱いとして2カラム維持（意図的）
   // スマートフォン（≤640px）のみシングルカラムに切り替え
-  @media (max-width: 640px) {
+  @include mobile {
     grid-template-columns: 1fr;
     padding-left: 0;
   }
@@ -71,7 +73,7 @@ $j-danger-bg       : #fff0ee;
   position: sticky;
   top: 1rem;
 
-  @media (max-width: 640px) {
+  @include mobile {
     position: static;
   }
 }

@@ -1,3 +1,5 @@
+@use '../../styles/responsive' as *;
+
 // AccountPage.scss
 
 .account-page {
@@ -319,7 +321,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 1000;
+    z-index: var(--z-index-modal);
     cursor: pointer; // 画面のどこをタップしても動作することを明示
 }
 
@@ -348,7 +350,7 @@
 }
 
 // ─── スマートフォン対応（640px以下）────────────────────────────────
-@media (max-width: 640px) {
+@include mobile {
     .account-page {
         padding: 16px;
         align-items: stretch;

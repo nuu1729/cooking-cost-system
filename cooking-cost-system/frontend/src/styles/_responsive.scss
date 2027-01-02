@@ -1,0 +1,23 @@
+// 画面幅の区切り。メディアクエリでは CSS 変数を使えないため、SCSS で管理する。
+// Tailwind の sm（640px）と同じ値。変えるときは Tailwind 側（index.css の --breakpoint-sm）とそろえること。
+$bp-sm: 640px;
+
+// 高さがこの値以下のパソコンの画面では、操作ボタンが見えるように余白を詰める
+$short-screen-height: 760px;
+
+// 仕込み・お品の左カラム上部の余白（右カラムの見出しと高さをそろえる）
+$left-column-offset: 65px;
+
+/// スマートフォン（640px 以下）
+@mixin mobile {
+  @media (max-width: $bp-sm) {
+    @content;
+  }
+}
+
+/// 高さの低いパソコンの画面
+@mixin short-desktop {
+  @media (min-width: ($bp-sm + 1px)) and (max-height: $short-screen-height) {
+    @content;
+  }
+}

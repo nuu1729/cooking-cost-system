@@ -1,3 +1,5 @@
+@use '../../styles/responsive' as *;
+
 /* ================================================
    仕込みページ
    ・ページ本体はスクロールなし（100vh固定）
@@ -37,7 +39,7 @@ $c-card-border : #e2e8f0;
   // ── ナロー時: スクロールは Layout.tsx の main（overflow-y-auto）に任せる ──
   // overflow を hidden / auto に変えると二重スクロールや表示切れが起きるため、
   // 変更するときは Layout.tsx とあわせて確認すること（dish.scss も同じ構成）
-  @media (max-width: 640px) {
+  @include mobile {
     overflow: visible;
     padding: 1rem;
     height: auto;
@@ -62,7 +64,7 @@ $c-card-border : #e2e8f0;
   box-sizing: border-box;
 
   // ── ナロー時: 1カラム（左→右の縦積み） ──
-  @media (max-width: 640px) {
+  @include mobile {
     grid-template-columns: 1fr;
     padding-left: 0;
     height: auto;
@@ -82,16 +84,16 @@ $c-card-border : #e2e8f0;
   height: 100%;
   overflow-x: hidden;
   overflow-y: auto;          // 低い画面でも追加ボタンまで届くようにする
-  padding-top: 65px;        // ヘッダーロゴ(140px) - header(80px) + 余裕
+  padding-top: $left-column-offset;
   box-sizing: border-box;
 
   // 低い画面では余白を詰めて、追加ボタンを見えるようにする
-  @media (min-width: 641px) and (max-height: 760px) {
+  @include short-desktop {
     padding-top: 0;
     gap: 0.4rem;
   }
 
-  @media (max-width: 640px) {
+  @include mobile {
     padding-top: 0;
     height: auto;
     overflow: visible;
@@ -256,7 +258,7 @@ $c-card-border : #e2e8f0;
   list-style: none;
   margin: 0;
   padding: 5px 0;
-  z-index: 200;
+  z-index: var(--z-index-dropdown);
   max-height: 200px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -335,7 +337,7 @@ $c-card-border : #e2e8f0;
   overflow: hidden;
   box-sizing: border-box;
 
-  @media (max-width: 640px) {
+  @include mobile {
     height: auto;
     overflow: visible;
     .cards-area { min-height: 260px; }
@@ -460,7 +462,7 @@ $c-card-border : #e2e8f0;
   padding: 0 0 1.25rem 0;
   overflow: hidden;
 
-  @media (max-width: 640px) {
+  @include mobile {
     overflow: visible;
     padding-bottom: 0;
     flex-direction: column;
@@ -532,7 +534,7 @@ $c-card-border : #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1000;
+  z-index: var(--z-index-modal);
   padding: 1rem;
 }
 

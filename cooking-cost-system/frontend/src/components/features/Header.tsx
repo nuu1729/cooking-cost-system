@@ -106,10 +106,10 @@ const Header: React.FC<HeaderProps> = ({ drawerOpen, setDrawerOpen }) => {
                 ボタンへのフォーカス復帰（下記）を妨げない。 */}
             <header
                 inert={drawerOpen ? '' : undefined}
-                className="h-[80px] bg-[#d9d9d9] flex items-center px-0 sticky top-0 z-50 overflow-visible border-b border-gray-300">
+                className="h-header bg-[#d9d9d9] flex items-center px-0 sticky top-0 z-header overflow-visible border-b border-gray-300">
                 {/* Account Icon Area */}
                 <div className="flex items-center h-full relative" style={{ minWidth: '150px' }}>
-                    <div className="absolute top-0 left-0 z-50 flex items-center justify-center" style={{ height: '80px', width: '80px' }}>
+                    <div className="absolute top-0 left-0 size-header flex items-center justify-center">
                         <Button
                             type="button"
                             variant="ghost"
@@ -174,7 +174,7 @@ const Header: React.FC<HeaderProps> = ({ drawerOpen, setDrawerOpen }) => {
             {/* Mobile Drawer Overlay */}
             {drawerOpen && (
                 <div
-                    className="fixed inset-0 bg-black/50 z-[60] sm:hidden"
+                    className="fixed inset-0 bg-black/50 z-overlay sm:hidden"
                     onClick={closeDrawer}
                     aria-hidden="true"
                 />
@@ -200,7 +200,7 @@ const Header: React.FC<HeaderProps> = ({ drawerOpen, setDrawerOpen }) => {
                     aria-modal="true"
                     aria-label="ナビゲーションメニュー"
                     inert={!isInteractive ? '' : undefined}
-                    className={`fixed top-0 right-0 h-full w-[280px] bg-white z-[70] shadow-2xl transition-transform duration-300 sm:hidden flex flex-col ${drawerOpen ? 'translate-x-0' : 'translate-x-full'} ${isInteractive ? '' : 'invisible'}`}
+                    className={`fixed top-0 right-0 h-full w-[280px] bg-white z-drawer shadow-2xl transition-transform duration-300 sm:hidden flex flex-col ${drawerOpen ? 'translate-x-0' : 'translate-x-full'} ${isInteractive ? '' : 'invisible'}`}
                 >
                     {/* Drawer Header */}
                     <div className="flex items-center justify-between px-5 py-4 border-b border-gray-200">
