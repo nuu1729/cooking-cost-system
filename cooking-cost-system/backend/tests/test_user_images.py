@@ -3,7 +3,8 @@ import io
 
 import pytest
 
-from api.controllers.auth import MAX_IMAGE_SIZE, _generate_token
+from api.controllers.auth import MAX_IMAGE_SIZE
+from api.utils.auth import generate_token
 from api.database import db
 from api.models.user import User
 from api.models.user_image import UserImage
@@ -55,7 +56,7 @@ def test_delete_removes_only_the_target(client, owner):
 
 def test_images_are_separate_for_each_user(app, client, add_user):
     mine = _upload(client, KINDS[0][0], PNG).get_json()['data']['icon_url']
-    token, _, _ = _generate_token(add_user('other').id, app.config['JWT_SECRET'])
+    token, _ = generate_token(add_user('other'))
     other = app.test_client()
     other.environ_base['HTTP_AUTHORIZATION'] = f'Bearer {token}'
     _upload(other, KINDS[0][0], JPEG)

@@ -76,6 +76,8 @@ def create_food():
         return conflict
 
     prep_ids = [i.get('prep_id') for i in items_list]
+    if len(set(prep_ids)) != len(prep_ids):
+        return error('VALIDATION_ERROR', '同じ仕込みが2回以上入っています。1つにまとめてください')
     preps = {
         p.id: p for p in
         Item.query.filter(Item.id.in_(prep_ids), Item.item_type == 2, Item.user_id == g.user_id).all()
@@ -196,6 +198,8 @@ def update_food(item_id):
             return error('VALIDATION_ERROR', '仕込み品を 1 件以上選択してください')
 
         prep_ids = [i.get('prep_id') for i in items_list]
+        if len(set(prep_ids)) != len(prep_ids):
+            return error('VALIDATION_ERROR', '同じ仕込みが2回以上入っています。1つにまとめてください')
         preps = {
             p.id: p for p in
             Item.query.filter(Item.id.in_(prep_ids), Item.item_type == 2, Item.user_id == g.user_id).all()

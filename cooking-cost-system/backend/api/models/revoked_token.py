@@ -11,10 +11,6 @@ class RevokedToken(db.Model):
     expires_at = db.Column(db.DateTime(timezone=True), nullable=False)
 
     @classmethod
-    def is_revoked(cls, jti: str) -> bool:
-        return cls.query.filter_by(jti=jti).first() is not None
-
-    @classmethod
     def cleanup_expired(cls):
         cls.query.filter(cls.expires_at < datetime.now(timezone.utc)).delete()
         db.session.commit()

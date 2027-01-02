@@ -131,13 +131,10 @@ const PrepForm: React.FC = () => {
         if (n <= 0) { setAmountError('0より大きい値を入力してください'); return; }
         setAmountError('');
 
-        if (!isEditing) {
-            const duplicate = items.find(i => i.ingredient_id === selectedIngredient.id);
-            if (duplicate) {
-                setAmountError(`「${selectedIngredient.name}」はすでに追加されています`);
-                toast.error(`「${selectedIngredient.name}」はすでにリストに追加されています`);
-                return;
-            }
+        if (items.some(i => i.ingredient_id === selectedIngredient.id && i.id !== isEditing)) {
+            setAmountError(`「${selectedIngredient.name}」はすでに追加されています`);
+            toast.error(`「${selectedIngredient.name}」はすでにリストに追加されています`);
+            return;
         }
 
         const newItem: PrepItem = {

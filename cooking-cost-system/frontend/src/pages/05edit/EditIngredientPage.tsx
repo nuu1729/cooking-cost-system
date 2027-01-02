@@ -7,10 +7,12 @@ import { Ingredient } from '../../types';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import CreatableSelect from 'react-select/creatable';
+import ModalDialog from '@/components/common/ModalDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formInput } from '@/lib/ui-classes';
+import { focusField } from '@/utils/focusField';
 
 // この画面の入力欄。共通の formInput() にフォーカス表現と不正時の背景を足したもの。
 // 不正時の枠線・リングは shadcn 基底の aria-invalid:border-destructive / ring に委ね、
@@ -74,6 +76,14 @@ interface FormData {
     supplier_id: string;
     genre_id: string;
 }
+
+/** 画面の上からの順に、エラーの項目と入力欄の id */
+const ERROR_FIELDS: [keyof FormData, string][] = [
+    ['name', 'edit-name'],
+    ['priceAfter', 'edit-price-after'],
+    ['quantity', 'edit-quantity'],
+    ['supplier_id', 'edit-supplier'],
+];
 
 const EditIngredientPage: React.FC = () => {
     const navigate = useNavigate();
@@ -231,6 +241,7 @@ const EditIngredientPage: React.FC = () => {
 
         if (!formData.id) {
             toast.error('編集する食材を検索して選択してください');
+            focusField('edit-search');
             return false;
         }
         if (!formData.name.trim()) { newErrors.name = '入力してください'; isValid = false; }
@@ -247,6 +258,8 @@ const EditIngredientPage: React.FC = () => {
         if (!formData.supplier_id) { newErrors.supplier_id = '選択してください'; isValid = false; }
 
         setErrors(newErrors);
+        const firstError = ERROR_FIELDS.find(([key]) => newErrors[key]);
+        if (firstError) focusField(firstError[1]);
         return isValid;
     };
 
@@ -342,16 +355,7 @@ const EditIngredientPage: React.FC = () => {
         recognition.start();
     };
 
-    // Modal Keyboard Support
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (!isConfirming) return;
-            if (e.key === 'Enter') handleFinalSubmit();
-            else if (e.key === 'Escape') setIsConfirming(false);
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isConfirming, formData]);
+    const closeConfirm = () => { if (!isSubmitting) setIsConfirming(false); };
 
     const IngredientEditIcon = () => (
         <svg viewBox="0 0 100 100" className="w-9 h-9 text-white" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -577,58 +581,55 @@ const EditIngredientPage: React.FC = () => {
             {/* Confirmation Modal */}
             <AnimatePresence>
                 {isConfirming && (
-                    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsConfirming(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-                        <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden">
-                            <div className="p-10 space-y-8">
-                                <div className="text-center space-y-2">
-                                    <h3 className="text-2xl font-black text-gray-800 font-['Outfit']">情報の更新確認</h3>
-                                    <p className="text-gray-500">この内容で更新してもよろしいですか？</p>
-                                </div>
-                                <div className="bg-gray-50 rounded-3xl p-8 space-y-4 border border-gray-100">
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">商品名</span>
-                                        <span className="text-right text-gray-800 font-black">
-                                            {formData.name !== formData.nameBefore && (
-                                                <span className="mr-2 text-gray-400 font-bold line-through">{formData.nameBefore}</span>
-                                            )}
-                                            {formData.name}
-                                        </span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">価格 (変更前)</span>
-                                        <span className="text-gray-400 font-bold line-through">¥{Number(formData.priceBefore).toLocaleString()}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">価格 (変更後)</span>
-                                        <span className="text-emerald-600 font-black">¥{Number(formData.priceAfter).toLocaleString()}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">量</span>
-                                        <span className="text-gray-800 font-black">{formData.quantity}{formData.unit}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">購入先</span>
-                                        <span className="text-gray-800 font-black">{stores.find(s => s.id.toString() === formData.supplier_id)?.name ?? '-'}</span>
-                                    </div>
-                                    {formData.genre_id && (
-                                        <div className="flex justify-between">
-                                            <span className="text-gray-500 font-bold">ジャンル</span>
-                                            <span className="text-gray-800 font-black">{genres.find(g => g.id.toString() === formData.genre_id)?.name}</span>
-                                        </div>
-                                    )}
-                                </div>
-                                <div className="flex flex-col gap-3">
-                                    <Button type="button" variant="ghost" onClick={handleFinalSubmit} disabled={isSubmitting} className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all gap-3 font-['Outfit']">
-                                        {isSubmitting ? '更新中...' : '情報を更新する (Enter)'}
-                                    </Button>
-                                    <Button type="button" variant="ghost" onClick={() => setIsConfirming(false)} disabled={isSubmitting} className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
-                                        戻る (ESC)
-                                    </Button>
-                                </div>
+                    <ModalDialog labelledBy="edit-confirm-title" onClose={closeConfirm}>
+                        <div className="p-10 space-y-8">
+                            <div className="text-center space-y-2">
+                                <h3 id="edit-confirm-title" className="text-2xl font-black text-gray-800 font-['Outfit']">情報の更新確認</h3>
+                                <p className="text-gray-500">この内容で更新してもよろしいですか？</p>
                             </div>
-                        </motion.div>
-                    </div>
+                            <div className="bg-gray-50 rounded-3xl p-8 space-y-4 border border-gray-100">
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">商品名</span>
+                                    <span className="text-right text-gray-800 font-black">
+                                        {formData.name !== formData.nameBefore && (
+                                            <span className="mr-2 text-gray-400 font-bold line-through">{formData.nameBefore}</span>
+                                        )}
+                                        {formData.name}
+                                    </span>
+                                </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">価格 (変更前)</span>
+                                    <span className="text-gray-400 font-bold line-through">¥{Number(formData.priceBefore).toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">価格 (変更後)</span>
+                                    <span className="text-emerald-600 font-black">¥{Number(formData.priceAfter).toLocaleString()}</span>
+                                </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">量</span>
+                                    <span className="text-gray-800 font-black">{formData.quantity}{formData.unit}</span>
+                                </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">購入先</span>
+                                    <span className="text-gray-800 font-black">{stores.find(s => s.id.toString() === formData.supplier_id)?.name ?? '-'}</span>
+                                </div>
+                                {formData.genre_id && (
+                                    <div className="flex justify-between">
+                                        <span className="text-gray-500 font-bold">ジャンル</span>
+                                        <span className="text-gray-800 font-black">{genres.find(g => g.id.toString() === formData.genre_id)?.name}</span>
+                                    </div>
+                                )}
+                            </div>
+                            <div className="flex flex-col gap-3">
+                                <Button type="button" variant="ghost" onClick={handleFinalSubmit} disabled={isSubmitting} className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all gap-3 font-['Outfit']">
+                                    {isSubmitting ? '更新中...' : '情報を更新する (Enter)'}
+                                </Button>
+                                <Button type="button" variant="ghost" onClick={() => setIsConfirming(false)} disabled={isSubmitting} className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
+                                    戻る (ESC)
+                                </Button>
+                            </div>
+                        </div>
+                    </ModalDialog>
                 )}
             </AnimatePresence>
         </div>

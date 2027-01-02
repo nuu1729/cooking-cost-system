@@ -1,8 +1,9 @@
 import React, { Suspense, useEffect, useState } from 'react';
 import { Toaster } from 'react-hot-toast';
-import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import Layout from './components/common/Layout';
 import { authApi } from './api';
+import { extendSession } from './api/session';
 import { accountStore } from './stores/accountStore';
 import { toastConfig } from './hooks/useToast';
 import { toBackendUrl } from './utils/url';
@@ -24,9 +25,9 @@ import StoresPage from './pages/11stores/StoresPage';
 import GenresPage from './pages/12genres/GenresPage';
 
 const App: React.FC = () => {
-    const navigate = useNavigate();
     const location = useLocation();
     const [authChecked, setAuthChecked] = useState(false);
+    const [isSessionExpired, setIsSessionExpired] = useState(false);
 
     useEffect(() => {
         const token = localStorage.getItem('authToken');
@@ -45,16 +46,14 @@ const App: React.FC = () => {
                     toBackendUrl(u.icon_url),
                     toBackendUrl(u.home_bg_url),
                 );
+                void extendSession();
             }
         }).catch((err: any) => {
             const status = err?.response?.status;
             const code = err?.response?.data?.error;
             if (status === 401 && code === 'UNAUTHORIZED') {
                 localStorage.removeItem('authToken');
-                const isAuthPage = location.pathname === '/login' || location.pathname === '/signup';
-                if (!isAuthPage) {
-                    navigate('/login');
-                }
+                setIsSessionExpired(true);
             }
         }).finally(() => {
             setAuthChecked(true);
@@ -100,7 +99,7 @@ const App: React.FC = () => {
                                 </Routes>
                             </Layout>
                         ) : (
-                            <Navigate to="/login" replace state={{ from: location }} />
+                            <Navigate to={isSessionExpired ? '/login?expired=1' : '/login'} replace state={{ from: location }} />
                         )
                     }
                 />

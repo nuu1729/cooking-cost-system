@@ -7,9 +7,15 @@ CURRENT = 'Current123'
 
 
 @pytest.fixture
-def user(owner):
+def owner(add_user):
+    owner = add_user('owner')
     owner.password_hash = bcrypt.hashpw(CURRENT.encode(), bcrypt.gensalt(rounds=4)).decode()
     db.session.commit()
+    return owner
+
+
+@pytest.fixture
+def user(owner):
     return owner
 
 

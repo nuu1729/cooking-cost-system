@@ -43,8 +43,8 @@ def test_cannot_rename_to_an_existing_name(client, menu, kind, name):
 
 
 def test_same_name_is_allowed_between_users(app, add_user, client, menu):
-    from api.controllers.auth import _generate_token
-    token, _, _ = _generate_token(add_user('other').id, app.config['JWT_SECRET'])
+    from api.utils.auth import generate_token
+    token, _ = generate_token(add_user('other'))
     other = app.test_client()
     other.environ_base['HTTP_AUTHORIZATION'] = f'Bearer {token}'
     store = other.post('/api/stores', json={'name': '店'}).get_json()['data']['id']
@@ -71,3 +71,12 @@ def test_unit_of_an_unused_ingredient_can_be_changed(client, menu):
         assert client.delete(f"/api/{kind.removeprefix('other_')}/{menu[kind]}").status_code == 200
     res = client.put(f"/api/ingredients/{menu['ingredient']}", json={'quantity': 4, 'unit': '個'})
     assert res.status_code == 200
+
+
+@pytest.mark.parametrize('kind, key', [('preps', 'ingredient_id'), ('foods', 'prep_id')])
+def test_same_material_twice_is_rejected_with_a_reason(client, menu, kind, key):
+    material = menu['ingredient'] if kind == 'preps' else menu['preps']
+    body = {'name': '新しい名前', 'quantity': 1, 'items': [{key: material, 'amount': 5}, {key: material, 'amount': 3}]}
+    for res in (client.post(f'/api/{kind}', json=body), client.put(f'/api/{kind}/{menu[kind]}', json=body)):
+        assert res.status_code == 400
+        assert '2回以上' in res.get_json()['message']

@@ -1,5 +1,5 @@
 from flask import Blueprint, request, g, current_app
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 import base64
 import jwt
 import bcrypt
@@ -12,7 +12,7 @@ from api.database import db
 from api.models.user import User
 from api.models.user_image import UserImage
 from api.utils.response import success, error
-from api.utils.auth import require_auth
+from api.utils.auth import TOKEN_LIFETIME, generate_token, require_auth, verify_token
 from api.extensions import limiter
 from api.models.revoked_token import RevokedToken
 from api.utils.audit import (
@@ -68,17 +68,6 @@ def _dispatch_verification_email(user: User, token: str) -> None:
         ),
         daemon=False,
     ).start()
-
-
-def _generate_token(user_id: int, secret: str) -> tuple[str, str, str]:
-    expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-    jti = uuid.uuid4().hex
-    token = jwt.encode(
-        {'sub': str(user_id), 'exp': expires_at, 'jti': jti},
-        secret,
-        algorithm='HS256'
-    )
-    return token, expires_at.isoformat().replace('+00:00', 'Z'), expires_at
 
 
 # POST /api/auth/register
@@ -161,7 +150,7 @@ def login():
         )
 
     log_login_success(user.id, user.username)
-    token, expires_at, _ = _generate_token(user.id, current_app.config['JWT_SECRET'])
+    token, expires_at = generate_token(user)
     return success({'user': user.to_dict(), 'token': token, 'expiresAt': expires_at})
 
 
@@ -225,15 +214,9 @@ def resend_verification():
 @auth_bp.route('/logout', methods=['POST'])
 @require_auth
 def logout():
-    jti = g.token_jti
-    if jti and not RevokedToken.is_revoked(jti):
-        revoked = RevokedToken(
-            jti=jti,
-            expires_at=datetime.now(timezone.utc) + timedelta(hours=24)
-        )
-        db.session.add(revoked)
-        RevokedToken.cleanup_expired()
-        db.session.commit()
+    db.session.add(RevokedToken(jti=g.token_jti, expires_at=datetime.now(timezone.utc) + TOKEN_LIFETIME))
+    RevokedToken.cleanup_expired()
+    db.session.commit()
     log_logout(g.user_id)
     return success(message='ログアウトしました')
 
@@ -254,15 +237,12 @@ def status():
     auth_header = request.headers.get('Authorization', '')
     if not auth_header.startswith('Bearer '):
         return success({'valid': False, 'authEnabled': True})
-    token = auth_header[7:]
     try:
-        payload = jwt.decode(token, current_app.config['JWT_SECRET'], algorithms=['HS256'])
-        user = User.query.get(payload['sub'])
-        if user and user.is_active:
-            return success({'valid': True, 'authEnabled': True, 'user': {'id': user.id, 'username': user.username}})
+        user_id, _ = verify_token(auth_header[7:])
     except jwt.InvalidTokenError:
-        pass
-    return success({'valid': False, 'authEnabled': True})
+        return success({'valid': False, 'authEnabled': True})
+    user = db.session.get(User, user_id)
+    return success({'valid': True, 'authEnabled': True, 'user': {'id': user.id, 'username': user.username}})
 
 
 # POST /api/auth/refresh
@@ -272,7 +252,7 @@ def refresh():
     user = User.query.get(g.user_id)
     if not user or not user.is_active:
         return error('UNAUTHORIZED', 'ユーザーが見つかりません', 401)
-    token, expires_at, _ = _generate_token(user.id, current_app.config['JWT_SECRET'])
+    token, expires_at = generate_token(user)
     return success({'token': token, 'expiresAt': expires_at})
 
 
@@ -348,7 +328,9 @@ def update_password():
 
     user.password_hash = bcrypt.hashpw(new_password.encode(), bcrypt.gensalt(rounds=12)).decode()
     db.session.commit()
-    return success(message='パスワードを変更しました')
+    # 変更前に発行したトークンはすべて無効になるため、操作した端末には新しいトークンを渡す
+    token, expires_at = generate_token(user)
+    return success({'token': token, 'expiresAt': expires_at}, message='パスワードを変更しました')
 
 
 def _upload_image(kind: str, url_field: str):

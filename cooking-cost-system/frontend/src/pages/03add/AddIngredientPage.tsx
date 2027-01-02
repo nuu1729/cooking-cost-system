@@ -7,10 +7,12 @@ import { storesApi, Store } from '@/api/stores';
 import toast from 'react-hot-toast';
 import BarcodeScanner from '@/components/features/BarcodeScanner';
 import CreatableSelect from 'react-select/creatable';
+import ModalDialog from '@/components/common/ModalDialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { formInput } from '@/lib/ui-classes';
+import { focusField } from '@/utils/focusField';
 
 // この画面の入力欄。共通の formInput() にフォーカス表現と不正時の背景を足したもの。
 // 不正時の枠線・リングは shadcn 基底の aria-invalid:border-destructive / ring に委ね、
@@ -71,6 +73,15 @@ interface FormData {
     supplier_id: string;
     genre_id: string;
 }
+
+/** 画面の上からの順に、エラーの項目と入力欄の id */
+const ERROR_FIELDS: [keyof FormData, string][] = [
+    ['name', 'add-name'],
+    ['price', 'add-price'],
+    ['quantity', 'add-quantity'],
+    ['supplier_id', 'add-supplier'],
+    ['genre_id', 'add-genre'],
+];
 
 const AddIngredientPage: React.FC = () => {
     const navigate = useNavigate();
@@ -148,6 +159,8 @@ const AddIngredientPage: React.FC = () => {
         }
 
         setErrors(newErrors);
+        const firstError = ERROR_FIELDS.find(([key]) => newErrors[key]);
+        if (firstError) focusField(firstError[1]);
         return isValid;
     };
 
@@ -303,20 +316,7 @@ const AddIngredientPage: React.FC = () => {
         toast.success(`「${productName}」を商品名に入力しました`);
     }, []);
 
-    // Keyboard support for Modal
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (successItem) {
-                if (e.key === 'Enter') setSuccessItem(null);
-                return;
-            }
-            if (!isConfirming) return;
-            if (e.key === 'Enter') handleFinalSubmit();
-            else if (e.key === 'Escape') setIsConfirming(false);
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [isConfirming, formData, successItem]);
+    const closeConfirm = () => { if (!isSubmitting) setIsConfirming(false); };
 
     return (
         <div className="min-h-[calc(100vh-var(--spacing-header))] bg-[#f9f9f9] py-16 md:py-6 px-4">
@@ -539,89 +539,83 @@ const AddIngredientPage: React.FC = () => {
             {/* Confirmation Modal */}
             <AnimatePresence>
                 {isConfirming && (
-                    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsConfirming(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-                        <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden">
-                            <div className="p-10 space-y-8">
-                                <div className="text-center space-y-2">
-                                    <h3 className="text-2xl font-black text-gray-800 font-['Outfit']">登録内容の確認</h3>
-                                    <p className="text-gray-500">この内容で登録してもよろしいですか？</p>
+                    <ModalDialog labelledBy="add-confirm-title" onClose={closeConfirm}>
+                        <div className="p-10 space-y-8">
+                            <div className="text-center space-y-2">
+                                <h3 id="add-confirm-title" className="text-2xl font-black text-gray-800 font-['Outfit']">登録内容の確認</h3>
+                                <p className="text-gray-500">この内容で登録してもよろしいですか？</p>
+                            </div>
+                            <div className="bg-gray-50 rounded-3xl p-8 space-y-4 border border-gray-100">
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">商品名</span>
+                                    <span className="text-gray-800 font-black">{formData.name}</span>
                                 </div>
-                                <div className="bg-gray-50 rounded-3xl p-8 space-y-4 border border-gray-100">
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">商品名</span>
-                                        <span className="text-gray-800 font-black">{formData.name}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">価格</span>
-                                        <span className="text-gray-800 font-black">¥{Number(formData.price).toLocaleString()}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">量</span>
-                                        <span className="text-gray-800 font-black">{formData.quantity}{formData.unit}</span>
-                                    </div>
-                                    <div className="flex justify-between border-b border-gray-200 pb-3">
-                                        <span className="text-gray-500 font-bold">購入先</span>
-                                        <span className="text-gray-800 font-black">{stores.find(s => s.id.toString() === formData.supplier_id)?.name ?? '-'}</span>
-                                    </div>
-                                    <div className="flex justify-between">
-                                        <span className="text-gray-500 font-bold">ジャンル</span>
-                                        <span className="text-gray-800 font-black">{genres.find(g => g.id.toString() === formData.genre_id)?.name ?? '-'}</span>
-                                    </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">価格</span>
+                                    <span className="text-gray-800 font-black">¥{Number(formData.price).toLocaleString()}</span>
                                 </div>
-                                <div className="flex flex-col gap-3">
-                                    <Button type="button" variant="ghost" onClick={handleFinalSubmit} disabled={isSubmitting}
-                                        className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all gap-3 font-['Outfit']">
-                                        {isSubmitting ? '登録中...' : '登録を確定する (Enter)'}
-                                    </Button>
-                                    <Button type="button" variant="ghost" onClick={() => setIsConfirming(false)} disabled={isSubmitting}
-                                        className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
-                                        戻る (ESC)
-                                    </Button>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">量</span>
+                                    <span className="text-gray-800 font-black">{formData.quantity}{formData.unit}</span>
+                                </div>
+                                <div className="flex justify-between border-b border-gray-200 pb-3">
+                                    <span className="text-gray-500 font-bold">購入先</span>
+                                    <span className="text-gray-800 font-black">{stores.find(s => s.id.toString() === formData.supplier_id)?.name ?? '-'}</span>
+                                </div>
+                                <div className="flex justify-between">
+                                    <span className="text-gray-500 font-bold">ジャンル</span>
+                                    <span className="text-gray-800 font-black">{genres.find(g => g.id.toString() === formData.genre_id)?.name ?? '-'}</span>
                                 </div>
                             </div>
-                        </motion.div>
-                    </div>
+                            <div className="flex flex-col gap-3">
+                                <Button type="button" variant="ghost" onClick={handleFinalSubmit} disabled={isSubmitting}
+                                    className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all gap-3 font-['Outfit']">
+                                    {isSubmitting ? '登録中...' : '登録を確定する (Enter)'}
+                                </Button>
+                                <Button type="button" variant="ghost" onClick={() => setIsConfirming(false)} disabled={isSubmitting}
+                                    className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
+                                    戻る (ESC)
+                                </Button>
+                            </div>
+                        </div>
+                    </ModalDialog>
                 )}
             </AnimatePresence>
 
             {/* Success Modal */}
             <AnimatePresence>
                 {successItem && (
-                    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
-                        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
-                        <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-w-md rounded-[2.5rem] shadow-2xl overflow-hidden">
-                            <div className="p-10 space-y-8">
-                                <div className="flex flex-col items-center gap-4">
-                                    <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center">
-                                        <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
-                                        </svg>
-                                    </div>
-                                    <div className="text-center">
-                                        <h3 className="text-2xl font-black text-gray-800 font-['Outfit']">登録しました！</h3>
-                                        <p className="text-gray-500 mt-1">食材をデータベースに保存しました</p>
-                                    </div>
+                    <ModalDialog labelledBy="add-success-title" className="max-w-md">
+                        <div className="p-10 space-y-8">
+                            <div className="flex flex-col items-center gap-4">
+                                <div className="w-20 h-20 bg-emerald-100 rounded-full flex items-center justify-center">
+                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-10 w-10 text-emerald-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                                    </svg>
                                 </div>
-                                <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 text-center">
-                                    <p className="text-2xl font-black text-gray-800">{successItem.name}</p>
-                                    <p className="text-gray-500 mt-1">
-                                        ¥{Number(successItem.price).toLocaleString()} / {successItem.quantity}{successItem.unit}
-                                    </p>
-                                </div>
-                                <div className="flex flex-col gap-3">
-                                    <Button type="button" variant="ghost" onClick={() => setSuccessItem(null)}
-                                        className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all font-['Outfit']">
-                                        続けて登録する (Enter)
-                                    </Button>
-                                    <Button type="button" variant="ghost" onClick={() => navigate('/list', { state: { tab: 'ingredients' } })}
-                                        className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
-                                        一覧を確認する
-                                    </Button>
+                                <div className="text-center">
+                                    <h3 id="add-success-title" className="text-2xl font-black text-gray-800 font-['Outfit']">登録しました！</h3>
+                                    <p className="text-gray-500 mt-1">食材をデータベースに保存しました</p>
                                 </div>
                             </div>
-                        </motion.div>
-                    </div>
+                            <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 text-center">
+                                <p className="text-2xl font-black text-gray-800">{successItem.name}</p>
+                                <p className="text-gray-500 mt-1">
+                                    ¥{Number(successItem.price).toLocaleString()} / {successItem.quantity}{successItem.unit}
+                                </p>
+                            </div>
+                            <div className="flex flex-col gap-3">
+                                <Button type="button" variant="ghost" onClick={() => setSuccessItem(null)}
+                                    className="w-full h-auto py-5 bg-[#53b69b] text-white hover:text-white font-bold text-xl rounded-2xl shadow-lg shadow-emerald-100 hover:bg-[#45a089] transition-all font-['Outfit']">
+                                    続けて登録する (Enter)
+                                </Button>
+                                <Button type="button" variant="ghost" onClick={() => navigate('/list', { state: { tab: 'ingredients' } })}
+                                    className="w-full h-auto py-5 bg-gray-100 text-gray-600 hover:text-gray-600 font-bold text-xl rounded-2xl hover:bg-gray-200 transition-all font-['Outfit']">
+                                    一覧を確認する
+                                </Button>
+                            </div>
+                        </div>
+                    </ModalDialog>
                 )}
             </AnimatePresence>
         </div>
