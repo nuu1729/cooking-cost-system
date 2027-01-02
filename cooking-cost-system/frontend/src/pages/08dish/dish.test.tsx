@@ -37,3 +37,15 @@ it('編集画面から新規登録へ移ると、前の内容を引き継がな�
     expect(screen.getByLabelText<HTMLInputElement>('販売価格（任意）').value).toBe('');
     expect(screen.queryByText('ソース')).toBeNull();
 });
+
+it('同じ仕込みを2回追加できない', async () => {
+    server.use(http.get('*/api/preps/search', () => HttpResponse.json({
+        success: true, data: [{ id: 2, name: 'ソース', unit: 'g', unit_price: 2 }],
+    })));
+    await userEvent.type(screen.getByLabelText('仕込み（検索）'), 'ソ');
+    await userEvent.click(await screen.findByRole('button', { name: /ソース.*¥/ }));
+    await userEvent.type(screen.getByLabelText('量'), '3');
+    await userEvent.click(button(/リスト/));
+    expect(screen.queryByText('「ソース」はすでに追加されています')).not.toBeNull();
+    expect(screen.getAllByRole('button', { name: 'ソースを編集' })).toHaveLength(1);
+});

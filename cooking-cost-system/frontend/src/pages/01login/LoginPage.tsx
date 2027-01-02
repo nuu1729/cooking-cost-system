@@ -3,7 +3,7 @@ import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
 import { motion } from 'framer-motion';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom';
 import { authApi } from '@/api';
 import { accountStore } from '@/stores/accountStore';
 import { toBackendUrl } from '@/utils/url';
@@ -28,6 +28,7 @@ type FormData = yup.InferType<typeof schema>;
 const LoginPage: React.FC = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const [searchParams] = useSearchParams();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
     const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
@@ -130,6 +131,12 @@ const LoginPage: React.FC = () => {
                         <p className="text-gray-500 text-xs mb-4 tracking-wider">
                             セキュアなJWT認証システム
                         </p>
+
+                        {searchParams.has('expired') && (
+                            <p role="status" className="mb-3 w-full rounded border border-amber-300 bg-amber-100 p-2 text-center text-xs text-amber-900">
+                                ログインの期限が切れました。もう一度ログインしてください。
+                            </p>
+                        )}
 
                         {/* Form */}
                         <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-3">

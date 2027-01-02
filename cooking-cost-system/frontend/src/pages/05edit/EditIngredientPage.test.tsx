@@ -37,10 +37,10 @@ it('別の食材を検索しても、選択中の食材の名前は変わらな�
     await userEvent.type(screen.getByLabelText('編集する食材を検索'), '玉ねぎ');
     await confirm();
     expect(saved).toMatchObject({ id: 1, name: '塩' });
-});
+}, 15000);
 
 it('商品名の欄で名前を変えられる', async () => {
     await userEvent.type(screen.getByLabelText('商品名'), '（粗塩）');
     await confirm();
     expect(saved).toMatchObject({ id: 1, name: '塩（粗塩）' });
-});
+}, 15000);

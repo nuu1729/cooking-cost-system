@@ -213,7 +213,8 @@ const AccountPage: React.FC = () => {
 
         if (changesPassword) {
             try {
-                await userApi.updatePassword(currentPassword, newPassword);
+                const res = await userApi.updatePassword(currentPassword, newPassword);
+                if (res.data?.token) localStorage.setItem('authToken', res.data.token);
             } catch (err: any) {
                 setPasswordErrorMsg(err?.response?.data?.message || 'パスワードの変更に失敗しました。');
                 return;

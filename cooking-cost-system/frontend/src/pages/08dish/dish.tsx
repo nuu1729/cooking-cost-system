@@ -129,6 +129,12 @@ const DishForm: React.FC = () => {
         if (n <= 0) { setAmountError('0より大きい値を入力してください'); return; }
         setAmountError('');
 
+        if (items.some(i => i.prep_id === selectedPrep.id && i.id !== isEditing)) {
+            setAmountError(`「${selectedPrep.name}」はすでに追加されています`);
+            toast.error(`「${selectedPrep.name}」はすでにリストに追加されています`);
+            return;
+        }
+
         const newItem: OhiItem = {
             id: isEditing || Math.random().toString(36).substr(2, 9),
             prep_id: selectedPrep.id,

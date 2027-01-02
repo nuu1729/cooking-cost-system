@@ -11,7 +11,7 @@ os.environ.setdefault('DATABASE_URL', 'sqlite:///:memory:')
 import httpx
 import pytest
 
-from api.controllers.auth import _generate_token
+from api.utils.auth import generate_token
 from api.database import db
 from api.models.user import User
 from app import create_app
@@ -79,7 +79,7 @@ def owner(add_user):
 @pytest.fixture
 def client(app, owner):
     """owner としてログイン済みのクライアント。"""
-    token, _, _ = _generate_token(owner.id, app.config['JWT_SECRET'])
+    token, _ = generate_token(owner)
     client = app.test_client()
     client.environ_base['HTTP_AUTHORIZATION'] = f'Bearer {token}'
     return client

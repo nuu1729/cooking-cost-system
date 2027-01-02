@@ -20,8 +20,8 @@ export const userApi = {
         return response.data;
     },
 
-    // パスワード更新
-    updatePassword: async (currentPassword: string, newPassword: string): Promise<ApiResponse<void>> => {
+    // パスワード更新（変更前のログインはすべて無効になるため、新しいトークンが返る）
+    updatePassword: async (currentPassword: string, newPassword: string): Promise<ApiResponse<{ token: string }>> => {
         const response = await apiClient.put('auth/password', {
             currentPassword,
             newPassword,

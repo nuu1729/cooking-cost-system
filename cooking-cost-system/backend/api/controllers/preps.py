@@ -95,6 +95,8 @@ def create_prep():
         return conflict
 
     ingredient_ids = [i.get('ingredient_id') for i in items_list]
+    if len(set(ingredient_ids)) != len(ingredient_ids):
+        return error('VALIDATION_ERROR', '同じ食材が2回以上入っています。1つにまとめてください')
     ingredients = {
         ing.id: ing for ing in
         Item.query.filter(Item.id.in_(ingredient_ids), Item.item_type == 1, Item.user_id == g.user_id).all()
@@ -227,6 +229,8 @@ def update_prep(item_id):
             return error('VALIDATION_ERROR', '食材を 1 件以上選択してください')
 
         ingredient_ids = [i.get('ingredient_id') for i in items_list]
+        if len(set(ingredient_ids)) != len(ingredient_ids):
+            return error('VALIDATION_ERROR', '同じ食材が2回以上入っています。1つにまとめてください')
         ingredients = {
             ing.id: ing for ing in
             Item.query.filter(Item.id.in_(ingredient_ids), Item.item_type == 1, Item.user_id == g.user_id).all()

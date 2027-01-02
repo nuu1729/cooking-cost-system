@@ -105,7 +105,7 @@ apiClient.interceptors.response.use(
 
         if (error.response?.status === 401 && !isPublicOrSessionCheck) {
             localStorage.removeItem('authToken');
-            window.location.href = '/login';
+            window.location.href = '/login?expired=1';
             return Promise.reject(error);
         }
 
