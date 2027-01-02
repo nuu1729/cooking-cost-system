@@ -163,6 +163,7 @@ const AccountPage: React.FC = () => {
     // 現在のパスワードはブラウザが自動で入力することがあるため、判定に含めない
     const changesPassword = newPassword !== '' || confirmNewPassword !== '';
     const [isSaving, setIsSaving] = useState(false);
+    const changesEmail = editEmail.trim() !== '' && editEmail.trim() !== account.email;
 
     const navigate = useNavigate();
 
@@ -281,7 +282,7 @@ const AccountPage: React.FC = () => {
 
                 {!account.emailVerified && (
                     <p className="account-card__error" role="alert" style={{ marginBottom: '16px' }}>
-                        メールアドレスが未確認です。確認が完了するまで次回ログインできません。ログイン画面から確認メールを再送できます。
+                        メールアドレスの確認が終わっていません。ログアウトすると、管理者の確認が終わるまでログインできません。
                     </p>
                 )}
 
@@ -363,7 +364,13 @@ const AccountPage: React.FC = () => {
                                         value={editEmail}
                                         onChange={(e) => setEditEmail(e.target.value)}
                                         placeholder="例：taro@example.com"
+                                        aria-describedby={changesEmail ? 'account-email-warning' : undefined}
                                     />
+                                    {changesEmail && (
+                                        <p id="account-email-warning" role="status" className="m-0 rounded border border-amber-300 bg-amber-100 p-2 text-xs text-amber-900">
+                                            メールアドレスを変えると、ログアウトしたあと、管理者の確認が終わるまでログインできません。
+                                        </p>
+                                    )}
                                 </div>
                             </div>
                         </section>
@@ -485,7 +492,7 @@ const AccountPage: React.FC = () => {
                             <div className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-saved-title">
                                 <p id="account-saved-title" className="account-modal__text">保存しました。</p>
                                 <p className="account-modal__text">
-                                    メールアドレスを変更したため、再確認が必要です。新しいメールアドレスに確認メールを送信しました。確認が完了するまで次回ログインできません。
+                                    メールアドレスを変更したことを、管理者に伝えてください。ログアウトすると、管理者の確認が終わるまでログインできません。
                                 </p>
                                 <Button variant="ghost" className={BUTTON_CLASS.primary} onClick={() => navigate('/')} type="button">
                                     閉じる

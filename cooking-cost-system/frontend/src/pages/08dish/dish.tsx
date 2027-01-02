@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
+import { materialCost, sumCosts } from '@/utils/cost';
 import './dish.scss';
 
 /** 編集中にメニューから新規登録を開くと、URL の id だけが変わる。前の内容を引き継がないよう、作り直す */
@@ -97,14 +98,14 @@ const DishForm: React.FC = () => {
     useEffect(() => {
         const n = parseFloat(amount);
         if (selectedPrep && !isNaN(n) && n > 0) {
-            setCalculatedCost(Math.round(selectedPrep.unit_price * n));
+            setCalculatedCost(materialCost(selectedPrep.unit_price, n));
         } else {
             setCalculatedCost(0);
         }
     }, [selectedPrep, amount]);
 
     useEffect(() => {
-        setTotalCost(items.reduce((s, i) => s + i.cost, 0));
+        setTotalCost(sumCosts(items));
     }, [items]);
 
     // --- Handlers ---
@@ -272,7 +273,7 @@ const DishForm: React.FC = () => {
                                                 }}
                                             >
                                                 <span className="dsi-name">{prep.name}</span>
-                                                <span className="dsi-meta">¥{prep.unit_price.toFixed(1)}/{prep.unit}</span>
+                                                <span className="dsi-meta">¥{prep.unit_price.toFixed(2)}/{prep.unit}</span>
                                             </button>
                                         </li>
                                     ))}
@@ -320,7 +321,7 @@ const DishForm: React.FC = () => {
                                 className={recipeInput('text-right pl-8 cursor-default text-[#666]')}
                                 value={calculatedCost === 0 ? '' : calculatedCost.toLocaleString()}
                                 readOnly
-                                placeholder="200"
+                                placeholder="0"
                                 tabIndex={-1}
                             />
                         </div>

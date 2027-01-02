@@ -30,9 +30,6 @@ const LoginPage: React.FC = () => {
     const location = useLocation();
     const [searchParams] = useSearchParams();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
-    const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent'>('idle');
-    const [resendError, setResendError] = useState<string | null>(null);
     const from = (location.state as any)?.from?.pathname ?? '/';
 
     const {
@@ -46,8 +43,6 @@ const LoginPage: React.FC = () => {
 
     const onSubmit = async (data: FormData) => {
         setErrorMessage(null);
-        setUnverifiedEmail(null);
-        setResendState('idle');
         try {
             const response = await authApi.login({
                 username: data.email,
@@ -63,25 +58,8 @@ const LoginPage: React.FC = () => {
                 throw new Error('ログインに失敗しました。');
             }
         } catch (err: any) {
-            const code = err?.response?.data?.error;
             const message = err?.response?.data?.message;
-            if (code === 'EMAIL_NOT_VERIFIED') {
-                setUnverifiedEmail(err?.response?.data?.data?.email || null);
-            }
             setErrorMessage(message || 'ログインに失敗しました。時間をおいて再度お試しください。');
-        }
-    };
-
-    const handleResendVerification = async () => {
-        if (!unverifiedEmail) return;
-        setResendState('sending');
-        setResendError(null);
-        try {
-            await authApi.resendVerification(unverifiedEmail);
-            setResendState('sent');
-        } catch {
-            setResendState('idle');
-            setResendError('送信に失敗しました。時間をおいて再度お試しください。');
         }
     };
 
@@ -165,24 +143,6 @@ const LoginPage: React.FC = () => {
                             {errorMessage && (
                                 <div role="alert" className="bg-red-100 text-red-700 text-xs p-2 rounded text-center border border-red-200">
                                     {errorMessage}
-                                    {unverifiedEmail && (
-                                        <div className="mt-2">
-                                            <Button
-                                                type="button"
-                                                onClick={handleResendVerification}
-                                                disabled={resendState === 'sending'}
-                                                variant="ghost" className="h-auto border-0 p-0 text-xs font-normal text-blue-700 underline hover:bg-transparent hover:text-blue-800 max-sm:min-h-11"
-                                            >
-                                                {resendState === 'sending' ? '送信中...' : '確認メールを再送する'}
-                                            </Button>
-                                            {resendState === 'sent' && (
-                                                <p className="text-green-800 mt-1">確認メールを再送しました。</p>
-                                            )}
-                                            {resendError && (
-                                                <p className="mt-1">{resendError}</p>
-                                            )}
-                                        </div>
-                                    )}
                                 </div>
                             )}
 

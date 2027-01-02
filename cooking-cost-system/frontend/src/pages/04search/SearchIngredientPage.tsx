@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ingredientApi, fetchAllPages } from '@/api';
 import { Ingredient } from '../../types';
 import toast from 'react-hot-toast';
+import LoadError from '@/components/common/LoadError';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,9 @@ const SearchIngredientPage: React.FC = () => {
 
     const [results, setResults] = useState<Ingredient[]>([]);
     const [isLoading, setIsLoading] = useState(false);
+    const [hasLoadError, setHasLoadError] = useState(false);
+    // 入力を続けると前の検索の応答があとから届くことがあるため、最後の検索の結果だけを使う
+    const latestRequest = useRef(0);
     const [isListening, setIsListening] = useState(false);
     const [lastTranscript, setLastTranscript] = useState('');
 
@@ -42,9 +46,13 @@ const SearchIngredientPage: React.FC = () => {
     const fetchResults = useCallback(async () => {
         if (filters.name.trim() === '') {
             setResults([]);
+            setIsLoading(false);
             return;
         }
+        const request = ++latestRequest.current;
+        const isLatest = () => request === latestRequest.current;
         setIsLoading(true);
+        setHasLoadError(false);
         try {
             const response = await fetchAllPages(page => ingredientApi.getAll({
                 name: filters.name,
@@ -52,17 +60,24 @@ const SearchIngredientPage: React.FC = () => {
                 sortOrder: 'ASC',
                 ...page
             }));
-            if (response.success && response.data) {
+            if (isLatest() && response.success && response.data) {
                 setResults(response.data);
             }
         } catch (error) {
             console.error('Search failed:', error);
+            if (isLatest()) {
+                setResults([]); // 前の検索の結果を、今の検索の結果に見せない
+                setHasLoadError(true);
+            }
         } finally {
-            setIsLoading(false);
+            if (isLatest()) setIsLoading(false);
         }
     }, [filters.name, filters.isLowestPrice]);
 
     useEffect(() => {
+        latestRequest.current += 1;
+        setHasLoadError(false);
+        setIsLoading(true); // 検索する前に「見つかりませんでした」と表示しない
         const timer = setTimeout(fetchResults, 500);
         return () => clearTimeout(timer);
     }, [fetchResults]);
@@ -336,7 +351,10 @@ const SearchIngredientPage: React.FC = () => {
                             getUnitPrice={getUnitPrice}
                         />
                     ))}
-                    {processedResults.length === 0 && !isLoading && filters.name && (
+                    {hasLoadError && !isLoading && (
+                        <div className="col-span-full"><LoadError onRetry={fetchResults} /></div>
+                    )}
+                    {processedResults.length === 0 && !isLoading && !hasLoadError && filters.name.trim() && (
                         <div className="col-span-full py-20 text-center">
                             <p className="text-gray-400 text-xl font-bold">該当する食材が見つかりませんでした</p>
                         </div>

@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
+import { materialCost, sumCosts, unitPrice } from '@/utils/cost';
 import './prep.scss';
 
 /** 編集中にメニューから新規登録を開くと、URL の id だけが変わる。前の内容を引き継がないよう、作り直す */
@@ -98,15 +99,14 @@ const PrepForm: React.FC = () => {
     useEffect(() => {
         const n = parseFloat(amount);
         if (selectedIngredient && !isNaN(n) && n > 0) {
-            const unitPrice = selectedIngredient.price / selectedIngredient.quantity;
-            setCalculatedCost(Math.round(unitPrice * n));
+            setCalculatedCost(materialCost(unitPrice(selectedIngredient.price, selectedIngredient.quantity), n));
         } else {
             setCalculatedCost(0);
         }
     }, [selectedIngredient, amount]);
 
     useEffect(() => {
-        setTotalCost(items.reduce((s, i) => s + i.cost, 0));
+        setTotalCost(sumCosts(items));
     }, [items]);
 
     // --- Handlers ---
@@ -280,7 +280,7 @@ const PrepForm: React.FC = () => {
                                                 }}
                                             >
                                                 <span className="si-name">{ing.name}</span>
-                                                <span className="si-meta">{ing.store} / ¥{(ing.price / ing.quantity).toFixed(1)}/{ing.unit}</span>
+                                                <span className="si-meta">{ing.store} / ¥{(ing.price / ing.quantity).toFixed(2)}/{ing.unit}</span>
                                             </button>
                                         </li>
                                     ))}
@@ -328,7 +328,7 @@ const PrepForm: React.FC = () => {
                                 className={recipeInput('text-right pl-8 cursor-default text-[#666]')}
                                 value={calculatedCost === 0 ? '' : calculatedCost.toLocaleString()}
                                 readOnly
-                                placeholder="200"
+                                placeholder="0"
                                 tabIndex={-1}
                             />
                         </div>

@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { server } from '../../mocks/server';
 import AccountPage from './AccountPage';
 
+vi.setConfig({ testTimeout: 15000 }); // ほかのテストと並行して動くと、入力に5秒以上かかることがある
+
 describe('アカウント画面のパスワード変更', () => {
     let calls: string[];
     let passwordBody: unknown;
@@ -70,5 +72,13 @@ describe('アカウント画面のパスワード変更', () => {
         await screen.findByText('現在のパスワードが正しくありません');
         await waitFor(() => expect(screen.getByRole<HTMLButtonElement>('button', { name: '保存する' }).disabled).toBe(false));
         expect(screen.queryByText('保存しました。')).toBeNull();
+    });
+
+    it('メールアドレスを書き換えたら、保存する前にログインできなくなることを知らせる', async () => {
+        const warning = /管理者の確認が終わるまでログインできません/;
+        expect(screen.queryByText(warning)).toBeNull();
+        await userEvent.type(screen.getByLabelText('メールアドレス'), 'new@example.com');
+        expect(screen.queryByText(warning)).not.toBeNull();
+        expect(calls).toEqual([]);
     });
 });
