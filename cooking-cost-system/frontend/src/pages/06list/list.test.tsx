@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'; // toHaveAttribute などの型（setup.ts は型チェックの対象外）
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { MemoryRouter } from 'react-router-dom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -51,21 +51,24 @@ describe('一覧画面', () => {
         render(<MemoryRouter initialEntries={['/list']}><ListPage /></MemoryRouter>);
 
         const toggle = await screen.findByRole('button', { name: 'トマトの操作を開く' }, { timeout: 15000 });
+        // テスト環境には CSS がなく、PC 用の表も見えているため、カードの中だけを調べる
+        const card = within(toggle.closest<HTMLElement>('.swipeable-card-wrapper')!);
         // 閉じている間は、読み上げにもキーボードにも出さない
-        expect(screen.queryByRole('button', { name: 'トマトを削除' })).toBeNull();
+        expect(card.queryByRole('button', { name: 'トマトを削除' })).toBeNull();
 
         fireEvent.click(toggle);
         expect(toggle).toHaveAttribute('aria-expanded', 'true');
-        expect(screen.getByRole('button', { name: 'トマトを編集' })).toHaveAttribute('tabindex', '0');
+        expect(card.getByRole('button', { name: 'トマトを編集' })).toHaveAttribute('tabindex', '0');
 
         // Esc で閉じると、ボタンにフォーカスが戻る
-        fireEvent.keyDown(screen.getByRole('button', { name: 'トマトを編集' }), { key: 'Escape' });
+        fireEvent.keyDown(card.getByRole('button', { name: 'トマトを編集' }), { key: 'Escape' });
         expect(toggle).toHaveAttribute('aria-expanded', 'false');
         expect(toggle).toHaveFocus();
 
         fireEvent.click(toggle);
-        fireEvent.click(screen.getByRole('button', { name: 'トマトを削除' }));
+        fireEvent.click(card.getByRole('button', { name: 'トマトを削除' }));
         expect(await screen.findByRole('dialog', { name: '削除の確認' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: '削除する' })).toBeInTheDocument();
         fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }, 30000);

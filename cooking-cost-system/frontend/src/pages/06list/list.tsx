@@ -6,6 +6,7 @@ import FocusLock from 'react-focus-lock';
 import { toast } from 'react-hot-toast';
 import { ingredientApi, prepApi, dishApi, fetchAllPages } from '@/api';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Ingredient, CompletedFood } from '../../types';
 import './list.scss';
 
@@ -30,6 +31,31 @@ function getDishCostJudgment(item: any): CostJudgment {
     if (ratio >= 0.35) return 'warning';
     return null;
 }
+
+// ─── ボタンの見た目（すべて variant="ghost" に重ねて使う） ─────────
+const TAB_CLASS =
+    'h-auto rounded-[0.75rem] border-0 px-6 py-[0.6rem] text-base font-bold text-[#64748b] hover:bg-transparent hover:text-[#334155] ' +
+    'aria-pressed:bg-white aria-pressed:text-[#10b981] aria-pressed:shadow-[0_4px_10px_rgba(0,0,0,0.05)] aria-pressed:hover:bg-white aria-pressed:hover:text-[#10b981] ' +
+    'max-sm:min-h-11 max-sm:flex-1 max-sm:px-2 max-sm:text-[0.9rem]';
+
+const NAME_CLASS =
+    'h-auto shrink justify-start border-0 p-0 text-left text-base font-bold whitespace-normal text-[#10b981] hover:bg-transparent hover:text-[#10b981] hover:underline';
+
+const ICON_CLASS = 'size-9 rounded-[10px] border-[#e2e8f0] bg-white text-[1.1rem] font-normal';
+const EDIT_ICON_CLASS = `${ICON_CLASS} hover:border-[#10b981] hover:bg-[#f0fdf4]`;
+const DELETE_ICON_CLASS = `${ICON_CLASS} hover:border-[#ef4444] hover:bg-[#fef2f2]`;
+
+const SWIPE_CLASS =
+    'h-auto min-h-11 min-w-11 flex-1 flex-col gap-1 rounded-none border-0 p-0 text-[1.4rem] font-normal text-white hover:text-white active:brightness-90 ' +
+    '[&_span]:text-[0.7rem] [&_span]:font-bold [&_span]:tracking-[0.03em]';
+
+const DIALOG_BUTTON_CLASS = 'h-auto flex-1 rounded-[1.25rem] border-0 p-4 text-base font-extrabold';
+
+const TABS: { type: TabType; label: string }[] = [
+    { type: 'ingredients', label: '食材' },
+    { type: 'preps', label: '仕込み' },
+    { type: 'dishes', label: 'お品' },
+];
 
 // ─── スワイプカード（モバイル専用） ───────────────────────────────
 // 編集・削除は、左へスワイプするか、右端の「⋯」ボタンで開く。
@@ -155,23 +181,27 @@ const SwipeableCard = React.forwardRef<HTMLDivElement, SwipeableCardProps>(({
 
             {/* 開いたときに現れるアクションボタン。Tab で「⋯」の次に来るよう、カード本体の後に置く */}
             <div id={actionsId} className="swipe-actions" aria-hidden={!isOpen}>
-                <button
-                    className="swipe-btn swipe-btn--edit"
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className={`${SWIPE_CLASS} bg-[#10b981] hover:bg-[#10b981]`}
                     onClick={(e) => { e.stopPropagation(); setSwipeOpenId(null); onEdit(); }}
                     tabIndex={isOpen ? 0 : -1}
                     aria-label={`${itemName}を編集`}
                 >
                     ✏️<span>編集</span>
-                </button>
+                </Button>
                 {/* 削除の確認を閉じたときに「⋯」へフォーカスが戻るよう、先に移しておく */}
-                <button
-                    className="swipe-btn swipe-btn--delete"
+                <Button
+                    type="button"
+                    variant="ghost"
+                    className={`${SWIPE_CLASS} bg-[#ef4444] hover:bg-[#ef4444]`}
                     onClick={(e) => { e.stopPropagation(); toggleRef.current?.focus(); setSwipeOpenId(null); onDeleteClick(); }}
                     tabIndex={isOpen ? 0 : -1}
                     aria-label={`${itemName}を削除`}
                 >
                     🗑️<span>削除</span>
-                </button>
+                </Button>
             </div>
         </motion.div>
     );
@@ -192,12 +222,18 @@ const ListPage: React.FC = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [deleteTarget, setDeleteTarget] = useState<{ type: TabType; item: any } | null>(null);
     const [deleteError, setDeleteError] = useState<string | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
     const [swipeOpenId, setSwipeOpenId] = useState<number | null>(null);
 
     // タブ切り替え時にスワイプ状態をリセット
     useEffect(() => {
         setSwipeOpenId(null);
     }, [activeTab]);
+
+    // 削除に失敗すると「削除する」ボタンが消えるため、フォーカスを「閉じる」へ移す
+    useEffect(() => {
+        if (deleteError) document.getElementById('delete-dialog-close')?.focus();
+    }, [deleteError]);
 
     const fetchData = useCallback(async () => {
         setIsLoading(true);
@@ -261,6 +297,7 @@ const ListPage: React.FC = () => {
     const confirmDelete = async () => {
         if (!deleteTarget) return;
         const { type, item } = deleteTarget;
+        setIsDeleting(true); // 続けて押したときに、二重に削除しないようにする
         try {
             let res;
             if (type === 'ingredients') res = await ingredientApi.delete(item.id);
@@ -276,9 +313,12 @@ const ListPage: React.FC = () => {
             console.error('Delete failed:', error);
             const message = error.response?.data?.message || '削除できませんでした。';
             setDeleteError(message);
+        } finally {
+            setIsDeleting(false);
         }
     };
 
+    const activeLabel = TABS.find(tab => tab.type === activeTab)?.label;
     const currentCount = counts[activeTab];
     const currentSearch = searchTerms[activeTab];
     // table-layout: fixed の列幅計算は th/td の列数と colSpan が一致していないと崩れるため、
@@ -300,9 +340,18 @@ const ListPage: React.FC = () => {
                 </div>
 
                 <div className="tabs-wrapper">
-                    <button className={`tab-item ${activeTab === 'ingredients' ? 'active' : ''}`} onClick={() => setActiveTab('ingredients')}>食材</button>
-                    <button className={`tab-item ${activeTab === 'preps' ? 'active' : ''}`} onClick={() => setActiveTab('preps')}>仕込み</button>
-                    <button className={`tab-item ${activeTab === 'dishes' ? 'active' : ''}`} onClick={() => setActiveTab('dishes')}>お品</button>
+                    {TABS.map(({ type, label }) => (
+                        <Button
+                            key={type}
+                            type="button"
+                            variant="ghost"
+                            className={TAB_CLASS}
+                            onClick={() => setActiveTab(type)}
+                            aria-pressed={activeTab === type}
+                        >
+                            {label}
+                        </Button>
+                    ))}
                 </div>
             </div>
 
@@ -310,10 +359,12 @@ const ListPage: React.FC = () => {
             <div className="control-bar">
                 <div className="info-badge">全：<span>{currentCount}</span> 件</div>
                 <div className="search-box">
-                    <span className="search-icon">🔍</span>
-                    <input
+                    <span className="search-icon" aria-hidden="true">🔍</span>
+                    <Input
                         type="text"
-                        placeholder={`${activeTab === 'ingredients' ? '食材' : activeTab === 'preps' ? '仕込み' : 'お品'}を検索...`}
+                        className="h-auto rounded-[1rem] border-2 border-[#f1f5f9] bg-[#fcfcfc] py-3 pr-4 pl-[2.8rem] text-base font-medium transition-all focus-visible:border-[#10b981] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#10b981]/10 md:text-base"
+                        placeholder={`${activeLabel}を検索...`}
+                        aria-label={`${activeLabel}を検索`}
                         value={currentSearch}
                         onChange={handleSearchChange}
                     />
@@ -344,24 +395,24 @@ const ListPage: React.FC = () => {
                                 <>
                                     {activeTab === 'ingredients' && ingredients.map((item) => (
                                         <motion.tr key={item.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}>
-                                            <td><button className="link-btn" onClick={() => handleEdit('ingredients', item.id!)}>{item.name}</button></td>
+                                            <td><Button type="button" variant="ghost" className={NAME_CLASS} onClick={() => handleEdit('ingredients', item.id!)}>{item.name}</Button></td>
                                             <td className="font-mono text-emerald-600 font-bold">¥ {(item.price / item.quantity).toFixed(2)}/{item.unit}</td>
                                             <td className="text-gray-500">{item.store}</td>
                                             <td className="text-gray-500">{(item as any).genre || '-'}</td>
                                             <td className="actions-cell">
-                                                <button className="btn-icon edit" onClick={() => handleEdit('ingredients', item.id!)} title="編集">✏️</button>
-                                                <button className="btn-icon delete" onClick={() => handleDeleteClick('ingredients', item)} title="削除">🗑️</button>
+                                                <Button type="button" variant="ghost" className={EDIT_ICON_CLASS} onClick={() => handleEdit('ingredients', item.id!)} title="編集" aria-label={`${item.name}を編集`}>✏️</Button>
+                                                <Button type="button" variant="ghost" className={DELETE_ICON_CLASS} onClick={() => handleDeleteClick('ingredients', item)} title="削除" aria-label={`${item.name}を削除`}>🗑️</Button>
                                             </td>
                                         </motion.tr>
                                     ))}
                                     {activeTab === 'preps' && preps.map((item) => (
                                         <motion.tr key={item.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }}>
-                                            <td><button className="link-btn" onClick={() => handleEdit('preps', item.id)}>{item.prep_name || item.name}</button></td>
+                                            <td><Button type="button" variant="ghost" className={NAME_CLASS} onClick={() => handleEdit('preps', item.id)}>{item.prep_name || item.name}</Button></td>
                                             <td className="font-mono text-emerald-600 font-bold">¥ {item.unit_price != null ? Number(item.unit_price).toFixed(2) : '-'}<span className="text-gray-400 font-normal text-xs">/g</span></td>
                                             <td className="text-xs text-gray-500">{item.ingredient_names?.join(', ') || '-'}</td>
                                             <td className="actions-cell">
-                                                <button className="btn-icon edit" onClick={() => handleEdit('preps', item.id)} title="編集">✏️</button>
-                                                <button className="btn-icon delete" onClick={() => handleDeleteClick('preps', item)} title="削除">🗑️</button>
+                                                <Button type="button" variant="ghost" className={EDIT_ICON_CLASS} onClick={() => handleEdit('preps', item.id)} title="編集" aria-label={`${item.prep_name || item.name}を編集`}>✏️</Button>
+                                                <Button type="button" variant="ghost" className={DELETE_ICON_CLASS} onClick={() => handleDeleteClick('preps', item)} title="削除" aria-label={`${item.prep_name || item.name}を削除`}>🗑️</Button>
                                             </td>
                                         </motion.tr>
                                     ))}
@@ -374,7 +425,7 @@ const ListPage: React.FC = () => {
                                             <motion.tr key={item.id} layout initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: 0.95 }} className={judgment ? `cost-row--${judgment}` : ''}>
                                                 <td>
                                                     <div className="dish-name-cell">
-                                                        <button className="link-btn" onClick={() => handleEdit('dishes', item.id!)}>{item.name}</button>
+                                                        <Button type="button" variant="ghost" className={NAME_CLASS} onClick={() => handleEdit('dishes', item.id!)}>{item.name}</Button>
                                                         {judgment === 'danger' && <span className="cost-badge cost-badge--danger" title={`原価率 ${costRatio}%（赤字リスク）`}>✗ {costRatio}%</span>}
                                                         {judgment === 'warning' && <span className="cost-badge cost-badge--warning" title={`原価率 ${costRatio}%（要注意）`}>△ {costRatio}%</span>}
                                                     </div>
@@ -387,8 +438,8 @@ const ListPage: React.FC = () => {
                                                 </td>
                                                 <td className="text-xs text-gray-400">{item.dishes?.map((p: any) => p.prep_name || p.name).join(', ') || '-'}</td>
                                                 <td className="actions-cell">
-                                                    <button className="btn-icon edit" onClick={() => handleEdit('dishes', item.id!)} title="編集">✏️</button>
-                                                    <button className="btn-icon delete" onClick={() => handleDeleteClick('dishes', item)} title="削除">🗑️</button>
+                                                    <Button type="button" variant="ghost" className={EDIT_ICON_CLASS} onClick={() => handleEdit('dishes', item.id!)} title="編集" aria-label={`${item.name}を編集`}>✏️</Button>
+                                                    <Button type="button" variant="ghost" className={DELETE_ICON_CLASS} onClick={() => handleDeleteClick('dishes', item)} title="削除" aria-label={`${item.name}を削除`}>🗑️</Button>
                                                 </td>
                                             </motion.tr>
                                         );
@@ -495,22 +546,37 @@ const ListPage: React.FC = () => {
             {/* 削除確認モーダル */}
             <AnimatePresence>
                 {deleteTarget && (
-                    <div className="modal-overlay" onKeyDown={(e) => { if (e.key === 'Escape') closeDeleteDialog(); }}>
-                        <FocusLock returnFocus>
+                    <div className="modal-overlay" onKeyDown={(e) => { if (e.key === 'Escape' && !isDeleting) closeDeleteDialog(); }}>
+                        <FocusLock returnFocus className="flex w-full justify-center">
                             <motion.div className="confirm-modal" role="dialog" aria-modal="true" aria-labelledby="delete-dialog-title" initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.9, opacity: 0 }}>
                                 <h2 id="delete-dialog-title">削除の確認</h2>
                                 <p>「<strong>{deleteTarget.item.name || deleteTarget.item.prep_name}</strong>」を本当に削除しますか？</p>
                                 {deleteError ? (
-                                    <p className="error-text">{deleteError}</p>
+                                    <p className="error-text" role="alert">{deleteError}</p>
                                 ) : (
                                     <p className="warning-text">この操作は取り消せません。</p>
                                 )}
                                 <div className="modal-actions">
-                                    <button className="btn-cancel" onClick={closeDeleteDialog}>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        className={`${DIALOG_BUTTON_CLASS} bg-[#f1f5f9] text-[#64748b] hover:bg-[#e2e8f0] hover:text-[#64748b]`}
+                                        id="delete-dialog-close"
+                                        onClick={closeDeleteDialog}
+                                        disabled={isDeleting}
+                                    >
                                         {deleteError ? '閉じる' : 'キャンセル'}
-                                    </button>
+                                    </Button>
                                     {!deleteError && (
-                                        <button className="btn-danger" onClick={confirmDelete}>保存して削除</button>
+                                        <Button
+                                            type="button"
+                                            variant="ghost"
+                                            className={`${DIALOG_BUTTON_CLASS} bg-[#ef4444] text-white shadow-[0_8px_20px_rgba(239,68,68,0.3)] hover:-translate-y-0.5 hover:bg-[#dc2626] hover:text-white hover:shadow-[0_10px_25px_rgba(239,68,68,0.4)]`}
+                                            onClick={confirmDelete}
+                                            disabled={isDeleting}
+                                        >
+                                            {isDeleting ? '削除中...' : '削除する'}
+                                        </Button>
                                     )}
                                 </div>
                             </motion.div>
