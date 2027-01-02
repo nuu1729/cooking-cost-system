@@ -41,6 +41,20 @@
     --color-sidebar-ring: oklch(0.708 0 0);
 }
 
+/* 画面共通の寸法と重なり順。h-header や z-modal のように Tailwind のクラスとして使い、
+   SCSS からは var(--spacing-header) のように参照する。
+   static: SCSS からの参照は Tailwind が検出しないため、常に出力させる。 */
+@theme static {
+    --spacing-header: 80px;
+
+    --z-index-header: 50;
+    --z-index-overlay: 60;
+    --z-index-drawer: 70;
+    --z-index-dropdown: 200;
+    --z-index-modal: 1000;
+    --z-index-notice: 9999;
+}
+
 /* ダークモード切り替えUIは未実装（shadcn init が標準生成するテーマ定義をそのまま
    保持しているだけ）。将来的にダークモード対応を行う際にすぐ使えるよう残している。 */
 .dark {

@@ -86,7 +86,7 @@ const LoginPage: React.FC = () => {
     return (
         <div className="min-h-screen-dvh w-full bg-white flex flex-col font-sans text-gray-800">
             {/* Simple Header matching Figma */}
-            <header className="h-[80px] bg-[#d9d9d9] flex items-center px-8 border-b border-gray-300">
+            <header className="h-header bg-[#d9d9d9] flex items-center px-8 border-b border-gray-300">
                 <h2 className="text-xl font-bold text-black tracking-tight">
                     料理原価計算システム
                 </h2>

@@ -40,7 +40,8 @@ alwaysApply: true
 | `types/` | TypeScript 型定義 | 共有インターフェースなど |
 | `utils/` | ユーティリティ関数 | フォーマット関数など |
 | `constants/` | 定数定義 | 設定値、Enum 的なオブジェクト |
-| `index.css` | グローバルスタイル定義 | Tailwind のテーマ設定を含む |
+| `index.css` | グローバルスタイル定義 | Tailwind のテーマ設定、共通の寸法（`--spacing-header`）と重なり順（`--z-index-*`）を含む |
+| `styles/_responsive.scss` | SCSS 用の画面幅の区切り | `@include mobile` などで使う |
 | `App.tsx` | ルートコンポーネント | ルーティング定義など |
 | `main.tsx` | エントリーポイント | DOM レンダリング |
 

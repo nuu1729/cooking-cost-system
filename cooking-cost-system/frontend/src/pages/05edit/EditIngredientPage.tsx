@@ -363,7 +363,7 @@ const EditIngredientPage: React.FC = () => {
     );
 
     return (
-        <div className="min-h-[calc(100vh-80px)] bg-[#f9f9f9] py-16 md:py-6 px-4">
+        <div className="min-h-[calc(100vh-var(--spacing-header))] bg-[#f9f9f9] py-16 md:py-6 px-4">
             <div className="max-w-6xl mx-auto">
                 <div className="flex flex-col md:flex-row gap-12 items-start">
                     {/* Left Column: Form */}
@@ -567,7 +567,7 @@ const EditIngredientPage: React.FC = () => {
             {/* Confirmation Modal */}
             <AnimatePresence>
                 {isConfirming && (
-                    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+                    <div className="fixed inset-0 z-modal flex items-center justify-center p-4">
                         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setIsConfirming(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
                         <motion.div initial={{ scale: 0.9, opacity: 0, y: 20 }} animate={{ scale: 1, opacity: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0, y: 20 }} className="relative bg-white w-full max-w-lg rounded-[2.5rem] shadow-2xl overflow-hidden">
                             <div className="p-10 space-y-8">
