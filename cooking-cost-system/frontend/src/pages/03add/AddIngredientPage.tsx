@@ -367,7 +367,7 @@ const AddIngredientPage: React.FC = () => {
                                 {/* 移行前は htmlFor が無く input と紐付いていなかったため id/htmlFor を追加 */}
                                 <Label htmlFor="add-name" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>商品名</span>
-                                    {errors.name && <span className="text-sm text-red-500 font-normal">入力してください</span>}
+                                    {errors.name && <span className="text-sm text-red-700 font-normal">入力してください</span>}
                                 </Label>
                                 <Input id="add-name" type="text" name="name" value={formData.name} onChange={handleChange} placeholder="例：トマト"
                                     aria-invalid={!!errors.name}
@@ -378,7 +378,7 @@ const AddIngredientPage: React.FC = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="add-price" className="max-w-[400px] text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>価格</span>
-                                    {errors.price && <span className="text-sm text-red-500 font-normal">{errors.price}</span>}
+                                    {errors.price && <span className="text-sm text-red-700 font-normal">{errors.price}</span>}
                                 </Label>
                                 <div className="relative max-w-[400px]">
                                     <span className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-500 text-lg" aria-hidden="true">¥</span>
@@ -392,7 +392,7 @@ const AddIngredientPage: React.FC = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="add-quantity" className="max-w-[400px] text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>量</span>
-                                    {errors.quantity && <span className="text-sm text-red-500 font-normal">{errors.quantity}</span>}
+                                    {errors.quantity && <span className="text-sm text-red-700 font-normal">{errors.quantity}</span>}
                                 </Label>
                                 <div className="flex gap-4 max-w-[400px]">
                                     <Input id="add-quantity" type="text" inputMode="decimal" name="quantity" value={formData.quantity} onChange={handleChange} placeholder="0"
@@ -424,7 +424,7 @@ const AddIngredientPage: React.FC = () => {
                                     Label の htmlFor と正しく紐付けられる */}
                                 <Label htmlFor="add-supplier" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>購入先</span>
-                                    {errors.supplier_id && <span className="text-sm text-red-500 font-normal">{errors.supplier_id}</span>}
+                                    {errors.supplier_id && <span className="text-sm text-red-700 font-normal">{errors.supplier_id}</span>}
                                 </Label>
                                 <CreatableSelect
                                     inputId="add-supplier"
@@ -452,7 +452,7 @@ const AddIngredientPage: React.FC = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="add-genre" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>ジャンル</span>
-                                    {errors.genre_id && <span className="text-sm text-red-500 font-normal">{errors.genre_id}</span>}
+                                    {errors.genre_id && <span className="text-sm text-red-700 font-normal">{errors.genre_id}</span>}
                                 </Label>
                                 <CreatableSelect
                                     inputId="add-genre"

@@ -355,10 +355,10 @@ const PrepPage: React.FC = () => {
                                             </div>
                                             <div className="ic-actions">
                                                 <Button onClick={() => handleEditItem(item)} title="編集" aria-label={`${item.ingredient?.name}を編集`} {...RECIPE_BUTTON.editItem}>
-                                                    <Pencil strokeWidth={2.5} aria-hidden="true" />
+                                                    <Pencil className="size-3.5 max-sm:size-5" strokeWidth={2.5} aria-hidden="true" />
                                                 </Button>
                                                 <Button onClick={() => handleDeleteItem(item.id!)} title="削除" aria-label={`${item.ingredient?.name}を削除`} {...RECIPE_BUTTON.deleteItem}>
-                                                    <Trash2 strokeWidth={2.5} aria-hidden="true" />
+                                                    <Trash2 className="size-3.5 max-sm:size-5" strokeWidth={2.5} aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </motion.div>
@@ -440,7 +440,7 @@ const PrepPage: React.FC = () => {
                             >
                                 <div className="modal-head">
                                     <h2 id="prep-confirm-title">仕込み内容の確認</h2>
-                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X aria-hidden="true" /></Button>
+                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X className="size-5" aria-hidden="true" /></Button>
                                 </div>
                                 <div className="modal-body">
                                     <div className="modal-row"><span className="ml">仕込み名</span><span className="mv mv--green">{prepName}</span></div>

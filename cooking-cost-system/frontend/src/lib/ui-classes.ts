@@ -168,7 +168,7 @@ export const recipeInput = (extraClasses = '') =>
 const recipeButton = (className: string): MasterButtonProps => ({ variant: 'ghost', type: 'button', className });
 
 /** カード内のアイコンボタン。スマートフォンでは押しやすいよう 44px にする。 */
-const RECIPE_ICON_BUTTON = 'size-[26px] rounded-[6px] border-0 p-0 hover:scale-105 max-sm:size-11 [&_svg]:size-3.5 max-sm:[&_svg]:size-5';
+const RECIPE_ICON_BUTTON = 'size-[26px] rounded-[6px] border-0 p-0 hover:scale-105 max-sm:size-11';
 
 /** MASTER_* と同じく、`<Button {...RECIPE_BUTTON.add}>` のように属性の最後で展開して使う。 */
 export const RECIPE_BUTTON = {
@@ -186,11 +186,21 @@ export const RECIPE_BUTTON = {
         'disabled:opacity-35 disabled:shadow-none',
     )),
     // 44px の範囲を押せるようにしつつ、負の余白で見出しの高さを保つ
-    dialogClose: recipeButton('-my-2.5 -mr-3 size-11 border-0 text-[#666] hover:bg-transparent hover:text-[#2d2d2d] [&_svg]:size-5'),
+    dialogClose: recipeButton('-my-2.5 -mr-3 size-11 border-0 text-[#666] hover:bg-transparent hover:text-[#2d2d2d]'),
     dialogCancel: recipeButton('h-auto flex-1 rounded-[10px] border-2 border-[#ddd] bg-white p-[0.8rem] text-[0.95rem] font-bold text-[#666] hover:bg-[#f4f4f4] hover:text-[#666]'),
     dialogSubmit: recipeButton(join(
         'h-auto flex-[1.5] rounded-[10px] border-0 bg-[#4ecb9e] p-[0.8rem] text-[0.95rem] font-extrabold text-white',
         'shadow-[0_3px_10px_rgba(78,203,158,0.4)] hover:-translate-y-px hover:bg-[#3aad87] hover:text-white',
         'disabled:bg-[#c0c0c0] disabled:opacity-100 disabled:shadow-none',
     )),
+};
+
+/**
+ * ログイン前の画面（signup / login / verify-email）のボタン。`variant="ghost"` に重ねて使う。
+ * type="submit" のボタンがあるため、RECIPE_BUTTON と違ってクラスだけを持つ。
+ */
+export const AUTH_BUTTON = {
+    primary: 'h-auto w-full border-0 bg-[#1E90FF] px-4 py-3 text-base font-bold text-white shadow-md hover:bg-blue-600 hover:text-white',
+    secondary: 'h-auto w-full border-0 bg-gray-200 px-4 py-3 text-base font-bold text-gray-700 hover:bg-gray-300 hover:text-gray-700',
+    link: 'h-auto border-0 p-0 font-bold text-[#1E90FF] hover:bg-transparent hover:text-[#1E90FF] hover:underline',
 };

@@ -2,12 +2,15 @@ import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { authApi } from '@/api';
 import { accountStore } from '@/stores/accountStore';
 import { toBackendUrl } from '@/utils/url';
 import { CircleUserRound } from 'lucide-react';
+import AuthField from '@/components/features/AuthField';
+import { Button } from '@/components/ui/button';
+import { AUTH_BUTTON } from '@/lib/ui-classes';
 
 // Validation Schema
 const schema = yup.object({
@@ -131,67 +134,45 @@ const LoginPage: React.FC = () => {
                         {/* Form */}
                         <form onSubmit={handleSubmit(onSubmit)} className="w-full space-y-3">
 
-                            {/* Email */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">メールアドレス / ユーザー名</label>
-                                <input
-                                    type="text"
-                                    {...register('email')}
-                                    placeholder="your@email.com またはユーザー名"
-                                    className={`w-full bg-[#BFBFBF]/50 border ${errors.email ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                />
-                                <AnimatePresence>
-                                    {errors.email && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.email.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            {/* Password */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">パスワード</label>
-                                <input
-                                    type="password"
-                                    {...register('password')}
-                                    placeholder="パスワードを入力"
-                                    className={`w-full bg-[#BFBFBF]/50 border ${errors.password ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                />
-                                <AnimatePresence>
-                                    {errors.password && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.password.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
+                            <AuthField
+                                id="login-email"
+                                label="メールアドレス / ユーザー名"
+                                type="text"
+                                autoComplete="username"
+                                autoCapitalize="none"
+                                placeholder="your@email.com またはユーザー名"
+                                error={errors.email?.message}
+                                {...register('email')}
+                            />
+                            <AuthField
+                                id="login-password"
+                                label="パスワード"
+                                type="password"
+                                revealable
+                                autoComplete="current-password"
+                                placeholder="パスワードを入力"
+                                error={errors.password?.message}
+                                {...register('password')}
+                            />
                             {/* Error Box */}
                             {errorMessage && (
-                                <div className="bg-red-100 text-red-600 text-xs p-2 rounded text-center border border-red-200">
+                                <div role="alert" className="bg-red-100 text-red-700 text-xs p-2 rounded text-center border border-red-200">
                                     {errorMessage}
                                     {unverifiedEmail && (
                                         <div className="mt-2">
-                                            <button
+                                            <Button
                                                 type="button"
                                                 onClick={handleResendVerification}
                                                 disabled={resendState === 'sending'}
-                                                className="text-blue-600 underline hover:text-blue-800 disabled:opacity-50"
+                                                variant="ghost" className="h-auto border-0 p-0 text-xs font-normal text-blue-700 underline hover:bg-transparent hover:text-blue-800 max-sm:min-h-11"
                                             >
                                                 {resendState === 'sending' ? '送信中...' : '確認メールを再送する'}
-                                            </button>
+                                            </Button>
                                             {resendState === 'sent' && (
-                                                <p className="text-green-600 mt-1">確認メールを再送しました。</p>
+                                                <p className="text-green-800 mt-1">確認メールを再送しました。</p>
                                             )}
                                             {resendError && (
-                                                <p className="text-red-600 mt-1">{resendError}</p>
+                                                <p className="mt-1">{resendError}</p>
                                             )}
                                         </div>
                                     )}
@@ -199,23 +180,23 @@ const LoginPage: React.FC = () => {
                             )}
 
                             {/* Main Button */}
-                            <button
+                            <Button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="w-full bg-[#1E90FF] hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                                variant="ghost" className={`${AUTH_BUTTON.primary} mt-2 hover:scale-[1.02]`}
                             >
                                 {isSubmitting ? '処理中...' : 'ログイン'}
-                            </button>
+                            </Button>
 
                             {/* Create Account Link */}
                             <div className="text-center pt-2">
-                                <button
+                                <Button
                                     type="button"
                                     onClick={() => navigate('/signup')}
-                                    className="text-[#1E90FF] text-sm font-bold hover:underline"
+                                    variant="ghost" className={`${AUTH_BUTTON.link} max-sm:min-h-11`}
                                 >
                                     新規アカウント作成
-                                </button>
+                                </Button>
                             </div>
 
                             {/* Divider */}
@@ -230,12 +211,12 @@ const LoginPage: React.FC = () => {
 
                             {/* Social Buttons (Disabled) */}
                             <div className="space-y-3">
-                                <button type="button" disabled className="w-full bg-[#C0C0C0] text-gray-600 font-bold py-3 px-4 rounded-lg text-sm border border-gray-400 flex items-center justify-center opacity-70 cursor-not-allowed">
+                                <Button type="button" disabled variant="ghost" className="h-auto w-full gap-0 border-gray-400 bg-[#C0C0C0] px-4 py-3 font-bold text-gray-600 disabled:opacity-70">
                                     <span className="mr-2 font-serif font-black">G</span> Googleでログイン
-                                </button>
-                                <button type="button" disabled className="w-full bg-[#C0C0C0] text-gray-600 font-bold py-3 px-4 rounded-lg text-sm border border-gray-400 flex items-center justify-center opacity-70 cursor-not-allowed">
+                                </Button>
+                                <Button type="button" disabled variant="ghost" className="h-auto w-full gap-0 border-gray-400 bg-[#C0C0C0] px-4 py-3 font-bold text-gray-600 disabled:opacity-70">
                                     Appleでログイン
-                                </button>
+                                </Button>
                             </div>
 
                         </form>

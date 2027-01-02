@@ -401,7 +401,7 @@ const EditIngredientPage: React.FC = () => {
                             <div className="space-y-2 relative" ref={searchRef}>
                                 <Label htmlFor="edit-name" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>商品名 (検索)</span>
-                                    {errors.name && <span className="text-sm text-red-500 font-normal">入力してください</span>}
+                                    {errors.name && <span className="text-sm text-red-700 font-normal">入力してください</span>}
                                 </Label>
                                 <Input id="edit-name" type="text" name="name" value={searchQuery}
                                     aria-invalid={!!errors.name}
@@ -437,7 +437,7 @@ const EditIngredientPage: React.FC = () => {
                                 <div className="flex-1 space-y-2">
                                     <Label htmlFor="edit-price-after" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                         <span>価格 (変更後)</span>
-                                        {errors.priceAfter && <span className="text-sm text-red-500 font-normal">{errors.priceAfter}</span>}
+                                        {errors.priceAfter && <span className="text-sm text-red-700 font-normal">{errors.priceAfter}</span>}
                                     </Label>
                                     <div className="relative">
                                         <span className="absolute left-6 top-1/2 -translate-y-1/2 text-gray-500 text-lg" aria-hidden="true">¥</span>
@@ -452,7 +452,7 @@ const EditIngredientPage: React.FC = () => {
                             <div className="space-y-2">
                                 <Label htmlFor="edit-quantity" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>量</span>
-                                    {errors.quantity && <span className="text-sm text-red-500 font-normal">{errors.quantity}</span>}
+                                    {errors.quantity && <span className="text-sm text-red-700 font-normal">{errors.quantity}</span>}
                                 </Label>
                                 <div className="flex gap-4">
                                     <Input id="edit-quantity" type="text" inputMode="decimal" name="quantity" value={formData.quantity} onChange={handleChange} placeholder="0"
@@ -483,7 +483,7 @@ const EditIngredientPage: React.FC = () => {
                                     Label の htmlFor と正しく紐付けられる */}
                                 <Label htmlFor="edit-supplier" className="text-lg font-bold text-gray-700 ml-1 flex justify-between">
                                     <span>購入先</span>
-                                    {errors.supplier_id && <span className="text-sm text-red-500 font-normal">{errors.supplier_id}</span>}
+                                    {errors.supplier_id && <span className="text-sm text-red-700 font-normal">{errors.supplier_id}</span>}
                                 </Label>
                                 <CreatableSelect
                                     inputId="edit-supplier"

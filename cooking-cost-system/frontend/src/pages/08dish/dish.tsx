@@ -350,14 +350,14 @@ const DishPage: React.FC = () => {
                                                     title="編集"
                                                     aria-label={`${item.prep?.name}を編集`} {...RECIPE_BUTTON.editItem}
                                                 >
-                                                    <Pencil strokeWidth={2.5} aria-hidden="true" />
+                                                    <Pencil className="size-3.5 max-sm:size-5" strokeWidth={2.5} aria-hidden="true" />
                                                 </Button>
                                                 <Button
                                                     onClick={() => handleDeleteItem(item.id!)}
                                                     title="削除"
                                                     aria-label={`${item.prep?.name}を削除`} {...RECIPE_BUTTON.deleteItem}
                                                 >
-                                                    <Trash2 strokeWidth={2.5} aria-hidden="true" />
+                                                    <Trash2 className="size-3.5 max-sm:size-5" strokeWidth={2.5} aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </motion.div>
@@ -436,7 +436,7 @@ const DishPage: React.FC = () => {
                             >
                                 <div className="dish-modal-head">
                                     <h2 id="dish-confirm-title">お品内容の確認</h2>
-                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X aria-hidden="true" /></Button>
+                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X className="size-5" aria-hidden="true" /></Button>
                                 </div>
                                 <div className="dish-modal-body">
                                     <div className="dish-modal-row">

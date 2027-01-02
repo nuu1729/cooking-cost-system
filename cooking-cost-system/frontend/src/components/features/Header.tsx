@@ -216,7 +216,7 @@ const Header: React.FC<HeaderProps> = ({ drawerOpen, setDrawerOpen }) => {
                             size="icon"
                             onClick={closeDrawer}
                             aria-label="メニューを閉じる"
-                            className="h-10 w-10 rounded-lg text-gray-500"
+                            className="size-11 rounded-lg text-gray-500"
                         >
                             <X className="size-6" aria-hidden="true" />
                         </Button>

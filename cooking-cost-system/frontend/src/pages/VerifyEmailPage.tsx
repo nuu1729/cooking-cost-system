@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { authApi } from '@/api';
+import { Button } from '@/components/ui/button';
+import { AUTH_BUTTON } from '@/lib/ui-classes';
 
 type VerifyState = 'verifying' | 'success' | 'error';
 
@@ -46,25 +48,25 @@ const VerifyEmailPage: React.FC = () => {
 
                 {state === 'success' && (
                     <>
-                        <p className="text-sm text-green-700 mb-6">{message}</p>
-                        <button
+                        <p role="status" className="text-sm text-green-800 mb-6">{message}</p>
+                        <Button type="button"
                             onClick={() => navigate('/login')}
-                            className="w-full bg-[#1E90FF] text-white font-bold py-3 rounded-lg hover:bg-blue-600 transition-colors shadow-md"
+                            variant="ghost" className={AUTH_BUTTON.primary}
                         >
                             ログインページへ
-                        </button>
+                        </Button>
                     </>
                 )}
 
                 {state === 'error' && (
                     <>
-                        <p className="text-sm text-red-600 mb-6">{message}</p>
-                        <button
+                        <p role="alert" className="text-sm text-red-700 mb-6">{message}</p>
+                        <Button type="button"
                             onClick={() => navigate('/login')}
-                            className="w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-lg hover:bg-gray-300 transition-colors"
+                            variant="ghost" className={AUTH_BUTTON.secondary}
                         >
                             ログインページへ戻る
-                        </button>
+                        </Button>
                     </>
                 )}
             </div>
