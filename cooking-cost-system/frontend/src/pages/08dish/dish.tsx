@@ -12,7 +12,13 @@ import { Label } from '@/components/ui/label';
 import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
 import './dish.scss';
 
+/** 編集中にメニューから新規登録を開くと、URL の id だけが変わる。前の内容を引き継がないよう、作り直す */
 const DishPage: React.FC = () => {
+    const [searchParams] = useSearchParams();
+    return <DishForm key={searchParams.get('id') ?? 'new'} />;
+};
+
+const DishForm: React.FC = () => {
     const navigate = useNavigate();
 
     // --- State: 左カラム ---
@@ -102,6 +108,12 @@ const DishPage: React.FC = () => {
     }, [items]);
 
     // --- Handlers ---
+    /** 左カラムの入力と、リストの編集状態を元に戻す */
+    const clearInput = () => {
+        setIsEditing(null);
+        setSearchTerm(''); setSelectedPrep(null); setAmount(''); setAmountError(''); setCalculatedCost(0);
+    };
+
     const handleSelectPrep = (prep: UnifiedItem) => {
         setSelectedPrep(prep);
         setSearchTerm(prep.name);
@@ -128,13 +140,12 @@ const DishPage: React.FC = () => {
 
         if (isEditing) {
             setItems(prev => prev.map(item => item.id === isEditing ? newItem : item));
-            setIsEditing(null);
             toast.success('更新しました');
         } else {
             setItems(prev => [...prev, newItem]);
             toast.success('リストに追加しました');
         }
-        setSearchTerm(''); setSelectedPrep(null); setAmount(''); setCalculatedCost(0);
+        clearInput();
     };
 
     const handleEditItem = (item: OhiItem) => {
@@ -147,10 +158,14 @@ const DishPage: React.FC = () => {
 
     const handleDeleteItem = (id: string) => {
         setItems(prev => prev.filter(item => item.id !== id));
+        if (isEditing === id) clearInput();
         toast.success('削除しました');
     };
 
     const handleConfirm = () => {
+        if (isEditing) {
+            toast.error('編集中の仕込みがあります。「変更を保存」か「キャンセル」を押してください'); return;
+        }
         if (!dishName.trim()) { toast.error('お品名を入力してください'); return; }
         if (items.length === 0) { toast.error('仕込みを1件以上追加してください'); return; }
         setShowConfirmModal(true);
@@ -227,7 +242,12 @@ const DishPage: React.FC = () => {
                                 type="text"
                                 className={recipeInput()}
                                 value={searchTerm}
-                                onChange={(e) => { setSearchTerm(e.target.value); setShowSuggestions(true); }}
+                                aria-describedby={searchTerm !== '' && !selectedPrep ? 'dish-search-hint' : undefined}
+                                onChange={(e) => {
+                                    setSearchTerm(e.target.value);
+                                    setSelectedPrep(null); // 書き換える前に選んだ仕込みのまま追加されるのを防ぐ
+                                    setShowSuggestions(true);
+                                }}
                                 onFocus={() => setShowSuggestions(true)}
                                 placeholder="例：ごはん（中）"
                             />
@@ -253,6 +273,9 @@ const DishPage: React.FC = () => {
                                 </ul>
                             )}
                         </div>
+                        {searchTerm !== '' && !selectedPrep && (
+                            <p id="dish-search-hint" className="mt-0.5 text-xs text-[#666]">候補から仕込みを選んでください</p>
+                        )}
                     </div>
 
                     {/* 量 */}
@@ -308,12 +331,7 @@ const DishPage: React.FC = () => {
 
                     {isEditing && (
                         <Button
-                            onClick={() => {
-                                setIsEditing(null);
-                                setSearchTerm('');
-                                setSelectedPrep(null);
-                                setAmount('');
-                            }}
+                            onClick={clearInput}
                             {...RECIPE_BUTTON.cancelEdit}
                         >
                             キャンセル
