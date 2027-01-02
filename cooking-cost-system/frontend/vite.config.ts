@@ -12,7 +12,9 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react(), tsconfigPaths(), tailwindcss()],
     server: {
-      host: '0.0.0.0',
+      // 同じネットワークの機器から接続させない（Vite 5 には、外部に公開した開発サーバーで任意のコードを
+      // 実行される脆弱性がある: GHSA-p4f5-76q4-ffq7）。コンテナ内だけは --host 0.0.0.0 を付けて起動する
+      host: 'localhost',
       port: 3000,
       // DNS リバインディング攻撃を防ぐため localhost のみ許可
       // トンネル経由でアクセスする場合は .env.local の VITE_ALLOWED_HOSTS にホスト名を追加する

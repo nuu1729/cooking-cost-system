@@ -59,12 +59,12 @@ services:
       - ./frontend:/app
       - /app/node_modules
     ports:
-      - "3000:3000"
+      - "127.0.0.1:3000:3000"  # この PC からだけ接続できるようにする
     networks:
       - cooking-network
     depends_on:
       - backend
-    command: npm run dev
+    command: npm run dev -- --host 0.0.0.0
 
   # phpMyAdmin (データベース管理)
   phpmyadmin:
