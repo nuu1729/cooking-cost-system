@@ -4,6 +4,12 @@ import { toast } from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { prepApi } from '@/api';
 import { Ingredient, PrepItem, CreatePrepRequest } from '../../types';
+import FocusLock from 'react-focus-lock';
+import { Pencil, Trash2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
 import './prep.scss';
 
 const PrepPage: React.FC = () => {
@@ -227,26 +233,38 @@ const PrepPage: React.FC = () => {
 
                     {/* 商品名（検索） */}
                     <div className="form-block">
-                        <label className="form-label">商品名（検索）</label>
-                        <div className="input-wrap">
-                            <input
+                        <Label htmlFor="prep-search" className={RECIPE_LABEL}>商品名（検索）</Label>
+                        <div
+                            className="input-wrap"
+                            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShowSuggestions(false); }}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setShowSuggestions(false); }}
+                        >
+                            <Input
+                                id="prep-search"
                                 type="text"
-                                className="p-input"
+                                className={recipeInput()}
                                 value={searchTerm}
                                 onChange={(e) => { setSearchTerm(e.target.value); setShowSuggestions(true); }}
                                 onFocus={() => setShowSuggestions(true)}
                                 placeholder="例：トマト"
                             />
                             {showSuggestions && suggestions.length > 0 && (
-                                <ul className="suggest-list">
+                                /* onMouseDown: 候補を押したときに入力欄のフォーカスが外れ、選ぶ前に閉じるのを防ぐ */
+                                <ul className="suggest-list" onMouseDown={(e) => e.preventDefault()}>
                                     {suggestions.map(ing => (
-                                        <li
-                                            key={ing.id}
-                                            className="suggest-item"
-                                            onMouseDown={() => handleSelectIngredient(ing)}
-                                        >
-                                            <span className="si-name">{ing.name}</span>
-                                            <span className="si-meta">{ing.store} / ¥{(ing.price / ing.quantity).toFixed(1)}/{ing.unit}</span>
+                                        <li key={ing.id}>
+                                            <button
+                                                type="button"
+                                                className="suggest-item"
+                                                onClick={(e) => {
+                                                    handleSelectIngredient(ing);
+                                                    // キーボードで選んだとき（detail が 0）は、続けて量を入力できるようにする
+                                                    if (e.detail === 0) document.getElementById('prep-amount')?.focus();
+                                                }}
+                                            >
+                                                <span className="si-name">{ing.name}</span>
+                                                <span className="si-meta">{ing.store} / ¥{(ing.price / ing.quantity).toFixed(1)}/{ing.unit}</span>
+                                            </button>
                                         </li>
                                     ))}
                                 </ul>
@@ -256,12 +274,15 @@ const PrepPage: React.FC = () => {
 
                     {/* 量 */}
                     <div className="form-block">
-                        <label className="form-label">量</label>
+                        <Label htmlFor="prep-amount" className={RECIPE_LABEL}>量</Label>
                         <div className="amount-row">
-                            <input
+                            <Input
+                                id="prep-amount"
                                 type="text"
                                 inputMode="decimal"
-                                className={`p-input p-input--num${amountError ? ' p-input--err' : ''}`}
+                                className={recipeInput('text-right')}
+                                aria-invalid={amountError !== ''}
+                                aria-describedby={amountError ? 'prep-amount-error' : undefined}
                                 value={amount}
                                 onChange={(e) => {
                                     const v = e.target.value;
@@ -273,17 +294,18 @@ const PrepPage: React.FC = () => {
                                 <span>{selectedIngredient?.unit || ''}</span>
                             </div>
                         </div>
-                        {amountError && <p className="form-err">{amountError}</p>}
+                        {amountError && <p id="prep-amount-error" className={RECIPE_ERROR}>{amountError}</p>}
                     </div>
 
                     {/* 値段 */}
                     <div className="form-block">
-                        <label className="form-label">値段</label>
+                        <Label htmlFor="prep-cost" className={RECIPE_LABEL}>値段</Label>
                         <div className="price-row">
                             <span className="yen">¥</span>
-                            <input
+                            <Input
+                                id="prep-cost"
                                 type="text"
-                                className="p-input p-input--num p-input--readonly"
+                                className={recipeInput('text-right pl-8 cursor-default text-[#666]')}
                                 value={calculatedCost === 0 ? '' : calculatedCost.toLocaleString()}
                                 readOnly
                                 placeholder="200"
@@ -293,18 +315,18 @@ const PrepPage: React.FC = () => {
                     </div>
 
                     {/* 追加ボタン */}
-                    <button
-                        className="add-btn"
+                    <Button
                         onClick={handleAddItem}
                         disabled={!selectedIngredient || amount === '' || parseFloat(amount) <= 0}
+                        {...RECIPE_BUTTON.add}
                     >
                         {isEditing ? '変更を保存' : 'リスト\n追加'}
-                    </button>
+                    </Button>
 
                     {isEditing && (
-                        <button className="cancel-btn" onClick={() => { setIsEditing(null); setSearchTerm(''); setSelectedIngredient(null); setAmount(''); }}>
+                        <Button onClick={() => { setIsEditing(null); setSearchTerm(''); setSelectedIngredient(null); setAmount(''); }} {...RECIPE_BUTTON.cancelEdit}>
                             キャンセル
-                        </button>
+                        </Button>
                     )}
                 </aside>
 
@@ -332,20 +354,12 @@ const PrepPage: React.FC = () => {
                                                 <p className="ic-cost">¥{item.cost.toLocaleString()}</p>
                                             </div>
                                             <div className="ic-actions">
-                                                <button className="ic-btn ic-btn--edit" onClick={() => handleEditItem(item)} title="編集">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width={14}>
-                                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                                    </svg>
-                                                </button>
-                                                <button className="ic-btn ic-btn--del" onClick={() => handleDeleteItem(item.id!)} title="削除">
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width={14}>
-                                                        <polyline points="3 6 5 6 21 6" />
-                                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                        <path d="M10 11v6M14 11v6" />
-                                                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                                    </svg>
-                                                </button>
+                                                <Button onClick={() => handleEditItem(item)} title="編集" aria-label={`${item.ingredient?.name}を編集`} {...RECIPE_BUTTON.editItem}>
+                                                    <Pencil strokeWidth={2.5} aria-hidden="true" />
+                                                </Button>
+                                                <Button onClick={() => handleDeleteItem(item.id!)} title="削除" aria-label={`${item.ingredient?.name}を削除`} {...RECIPE_BUTTON.deleteItem}>
+                                                    <Trash2 strokeWidth={2.5} aria-hidden="true" />
+                                                </Button>
                                             </div>
                                         </motion.div>
                                     ))}
@@ -359,22 +373,26 @@ const PrepPage: React.FC = () => {
                         {/* 左：仕込み名 + 仕込み量 */}
                         <div className="bottom-fields">
                             <div className="form-block">
-                                <label className="form-label">仕込み名</label>
-                                <input
+                                <Label htmlFor="prep-name" className={RECIPE_LABEL}>仕込み名</Label>
+                                <Input
+                                    id="prep-name"
                                     type="text"
-                                    className="p-input"
+                                    className={recipeInput()}
                                     value={prepName}
                                     onChange={(e) => setPrepName(e.target.value)}
                                     placeholder="例：ごはん中、合わせ味噌"
                                 />
                             </div>
                             <div className="form-block">
-                                <label className="form-label">仕込み量</label>
+                                <Label htmlFor="prep-yield" className={RECIPE_LABEL}>仕込み量</Label>
                                 <div className="amount-row">
-                                    <input
+                                    <Input
+                                        id="prep-yield"
                                         type="text"
                                         inputMode="decimal"
-                                        className={`p-input p-input--num${yieldAmountError ? ' p-input--err' : ''}`}
+                                        className={recipeInput('text-right')}
+                                        aria-invalid={yieldAmountError !== ''}
+                                        aria-describedby={yieldAmountError ? 'prep-yield-error' : undefined}
                                         value={yieldAmount}
                                         onChange={(e) => {
                                             const v = e.target.value;
@@ -386,20 +404,20 @@ const PrepPage: React.FC = () => {
                                         <span>g</span>
                                     </div>
                                 </div>
-                                {yieldAmountError && <p className="form-err">{yieldAmountError}</p>}
+                                {yieldAmountError && <p id="prep-yield-error" className={RECIPE_ERROR}>{yieldAmountError}</p>}
                             </div>
                         </div>
 
                         {/* 右：合計金額 + 確定ボタン */}
                         <div className="bottom-right">
                             <p className="total-text">合計金額：<span>¥{totalCost.toLocaleString()}</span></p>
-                            <button
-                                className="confirm-btn"
+                            <Button
                                 onClick={handleConfirm}
                                 disabled={!prepName || yieldAmount === '' || parseFloat(yieldAmount) <= 0 || items.length === 0}
+                                {...RECIPE_BUTTON.confirm}
                             >
                                 仕込み確定
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </main>
@@ -409,40 +427,45 @@ const PrepPage: React.FC = () => {
             {/* ===================== 確認モーダル ===================== */}
             <AnimatePresence>
                 {showConfirmModal && (
-                    <div className="modal-overlay">
-                        <motion.div
-                            className="modal"
-                            initial={{ scale: 0.92, opacity: 0, y: 16 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.92, opacity: 0, y: 16 }}
-                        >
-                            <div className="modal-head">
-                                <h2>仕込み内容の確認</h2>
-                                <button className="modal-x" onClick={() => setShowConfirmModal(false)}>×</button>
-                            </div>
-                            <div className="modal-body">
-                                <div className="modal-row"><span className="ml">仕込み名</span><span className="mv mv--green">{prepName}</span></div>
-                                <div className="modal-row"><span className="ml">仕込み量</span><span className="mv">{yieldAmount} g</span></div>
-                                <div className="modal-row"><span className="ml">合計コスト</span><span className="mv mv--bold">¥ {totalCost.toLocaleString()}</span></div>
-                                <div className="modal-items">
-                                    <p className="modal-items-ttl">構成食材 ({items.length}件)</p>
-                                    <div className="modal-items-list">
-                                        {items.map(item => (
-                                            <div key={item.id} className="modal-item">
-                                                <span className="mi-name">{item.ingredient?.name}</span>
-                                                <span className="mi-detail">{item.amount}{item.unit} / ¥{item.cost.toLocaleString()}</span>
-                                            </div>
-                                        ))}
+                    <div className="modal-overlay" onKeyDown={(e) => { if (e.key === 'Escape' && !isSubmitting) setShowConfirmModal(false); }}>
+                        <FocusLock returnFocus className="flex w-full justify-center">
+                            <motion.div
+                                className="modal"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="prep-confirm-title"
+                                initial={{ scale: 0.92, opacity: 0, y: 16 }}
+                                animate={{ scale: 1, opacity: 1, y: 0 }}
+                                exit={{ scale: 0.92, opacity: 0, y: 16 }}
+                            >
+                                <div className="modal-head">
+                                    <h2 id="prep-confirm-title">仕込み内容の確認</h2>
+                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X aria-hidden="true" /></Button>
+                                </div>
+                                <div className="modal-body">
+                                    <div className="modal-row"><span className="ml">仕込み名</span><span className="mv mv--green">{prepName}</span></div>
+                                    <div className="modal-row"><span className="ml">仕込み量</span><span className="mv">{yieldAmount} g</span></div>
+                                    <div className="modal-row"><span className="ml">合計コスト</span><span className="mv mv--bold">¥ {totalCost.toLocaleString()}</span></div>
+                                    <div className="modal-items">
+                                        <p className="modal-items-ttl">構成食材 ({items.length}件)</p>
+                                        <div className="modal-items-list">
+                                            {items.map(item => (
+                                                <div key={item.id} className="modal-item">
+                                                    <span className="mi-name">{item.ingredient?.name}</span>
+                                                    <span className="mi-detail">{item.amount}{item.unit} / ¥{item.cost.toLocaleString()}</span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="modal-foot">
-                                <button className="modal-cancel" onClick={() => setShowConfirmModal(false)} disabled={isSubmitting}>キャンセル</button>
-                                <button className="modal-submit" onClick={handleFinalSubmit} disabled={isSubmitting}>
-                                    {isSubmitting ? '登録中...' : 'この内容で確定する'}
-                                </button>
-                            </div>
-                        </motion.div>
+                                <div className="modal-foot">
+                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} {...RECIPE_BUTTON.dialogCancel}>キャンセル</Button>
+                                    <Button onClick={handleFinalSubmit} disabled={isSubmitting} {...RECIPE_BUTTON.dialogSubmit}>
+                                        {isSubmitting ? '登録中...' : 'この内容で確定する'}
+                                    </Button>
+                                </div>
+                            </motion.div>
+                        </FocusLock>
                     </div>
                 )}
             </AnimatePresence>
