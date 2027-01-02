@@ -1,5 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import FocusLock from 'react-focus-lock';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { accountStore, AccountInfo } from '../../stores/accountStore';
 import AccountIcon from '../../components/features/AccountIcon';
 import { authApi, userApi } from '../../api';
@@ -10,6 +14,28 @@ import './AccountPage.scss';
 
 // 送信前に縮小するので、スマホの写真をそのまま選べる大きさにしている
 const MAX_FILE_SIZE_MB = 20;
+
+// スマートフォンでは 16px にする（16px 未満だと、iOS が入力時に画面を拡大するため）
+const INPUT_CLASS =
+    'h-auto border-[#ccc] px-3.5 py-2.5 text-base md:text-[0.95rem] text-[#333] max-sm:placeholder:text-[0.8rem] ' +
+    'focus-visible:border-[#666] focus-visible:ring-2 focus-visible:ring-[#666]/20';
+const LABEL_CLASS = 'text-[0.88rem] leading-normal text-[#444]';
+
+// ボタンはすべて variant="ghost" に重ねて使う
+const BUTTON_BASE = 'h-auto px-7 py-2.5 text-[0.92rem] font-semibold';
+const BUTTON_CLASS = {
+    primary: `${BUTTON_BASE} border-0 bg-[#444] text-white hover:bg-[#222] hover:text-white`,
+    logout: `${BUTTON_BASE} border-[#bbb] text-[#666] hover:border-[#888] hover:bg-[#f5f5f5] hover:text-[#333]`,
+    back: `${BUTTON_BASE} border-[#bbb] text-[#444] hover:border-[#666] hover:bg-[#f0f0f0] hover:text-[#222]`,
+    danger: 'mt-3 h-auto border-[#c62828] px-5 py-[7px] text-[0.86rem] font-semibold text-[#c62828] hover:bg-[#fdecea] hover:text-[#c62828] max-sm:min-h-11',
+};
+
+/** role="button" の要素を、ボタンと同じく Enter と Space で押せるようにする */
+const onPressKey = (action: () => void) => (e: React.KeyboardEvent) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault(); // Space による画面のスクロールを防ぐ
+    action();
+};
 
 const AccountPage: React.FC = () => {
     const [account, setAccount] = useState<AccountInfo>(accountStore.get());
@@ -291,7 +317,7 @@ const AccountPage: React.FC = () => {
                                 onDragLeave={handleDragLeave}
                                 role="button"
                                 tabIndex={0}
-                                onKeyDown={(e) => e.key === 'Enter' && fileInputRef.current?.click()}
+                                onKeyDown={onPressKey(() => fileInputRef.current?.click())}
                                 aria-label="アイコン画像をアップロード"
                             >
                                 <svg className="account-upload-zone__icon" viewBox="0 0 24 24">
@@ -303,11 +329,11 @@ const AccountPage: React.FC = () => {
                             <input ref={fileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
                                 onChange={handleFileChange} id="account-icon-input" />
 
-                            {errorMsg && <p className="account-card__error">{errorMsg}</p>}
+                            {errorMsg && <p className="account-card__error" role="alert">{errorMsg}</p>}
                             {previewUrl && (
-                                <button className="account-btn account-btn--danger" onClick={handleClearIcon} type="button">
+                                <Button variant="ghost" className={BUTTON_CLASS.danger} onClick={handleClearIcon} type="button">
                                     アイコンを削除
-                                </button>
+                                </Button>
                             )}
                         </section>
 
@@ -316,11 +342,11 @@ const AccountPage: React.FC = () => {
                             <h2 className="account-card__section-title">基本情報</h2>
                             <div className="account-form">
                                 <div className="account-form__group">
-                                    <label className="account-form__label" htmlFor="account-display-name">表示名</label>
-                                    <input
+                                    <Label className={LABEL_CLASS} htmlFor="account-display-name">表示名</Label>
+                                    <Input
                                         id="account-display-name"
                                         type="text"
-                                        className="account-form__input"
+                                        className={INPUT_CLASS}
                                         value={editDisplayName}
                                         onChange={(e) => setEditDisplayName(e.target.value)}
                                         placeholder="例：山田 太郎"
@@ -328,11 +354,11 @@ const AccountPage: React.FC = () => {
                                     />
                                 </div>
                                 <div className="account-form__group">
-                                    <label className="account-form__label" htmlFor="account-email">メールアドレス</label>
-                                    <input
+                                    <Label className={LABEL_CLASS} htmlFor="account-email">メールアドレス</Label>
+                                    <Input
                                         id="account-email"
                                         type="email"
-                                        className="account-form__input"
+                                        className={INPUT_CLASS}
                                         value={editEmail}
                                         onChange={(e) => setEditEmail(e.target.value)}
                                         placeholder="例：taro@example.com"
@@ -380,7 +406,7 @@ const AccountPage: React.FC = () => {
                                 onDragLeave={handleBgDragLeave}
                                 role="button"
                                 tabIndex={0}
-                                onKeyDown={(e) => e.key === 'Enter' && bgFileInputRef.current?.click()}
+                                onKeyDown={onPressKey(() => bgFileInputRef.current?.click())}
                                 aria-label="ホーム背景画像をアップロード"
                             >
                                 <svg className="account-upload-zone__icon" viewBox="0 0 24 24">
@@ -392,11 +418,11 @@ const AccountPage: React.FC = () => {
                             <input ref={bgFileInputRef} type="file" accept="image/*" style={{ display: 'none' }}
                                 onChange={handleBgFileChange} id="account-bg-input" />
 
-                            {bgErrorMsg && <p className="account-card__error">{bgErrorMsg}</p>}
+                            {bgErrorMsg && <p className="account-card__error" role="alert">{bgErrorMsg}</p>}
                             {bgPreviewUrl && (
-                                <button className="account-btn account-btn--danger" onClick={handleClearBg} type="button">
+                                <Button variant="ghost" className={BUTTON_CLASS.danger} onClick={handleClearBg} type="button">
                                     背景画像を削除（デフォルトに戻す）
-                                </button>
+                                </Button>
                             )}
                         </section>
 
@@ -412,11 +438,11 @@ const AccountPage: React.FC = () => {
                                     ['account-confirm-password', '新しいパスワード（確認）', confirmNewPassword, setConfirmNewPassword, 'new-password', undefined],
                                 ] as const).map(([id, label, value, setValue, autoComplete, placeholder]) => (
                                     <div className="account-form__group" key={id}>
-                                        <label className="account-form__label" htmlFor={id}>{label}</label>
-                                        <input
+                                        <Label className={LABEL_CLASS} htmlFor={id}>{label}</Label>
+                                        <Input
                                             id={id}
                                             type={showPasswords ? 'text' : 'password'}
-                                            className="account-form__input"
+                                            className={INPUT_CLASS}
                                             value={value}
                                             onChange={(e) => setValue(e.target.value)}
                                             autoComplete={autoComplete}
@@ -436,15 +462,15 @@ const AccountPage: React.FC = () => {
 
                     {/* ── フッター：ログアウト（左）/ 戻る（中央）/ 保存（右） ── */}
                     <div className="account-body__footer">
-                        <button className="account-btn account-btn--logout" onClick={handleLogout} type="button">
+                        <Button variant="ghost" className={BUTTON_CLASS.logout} onClick={handleLogout} type="button">
                             ログアウト
-                        </button>
-                        <button className="account-btn account-btn--back" onClick={() => navigate(-1)} type="button">
+                        </Button>
+                        <Button variant="ghost" className={BUTTON_CLASS.back} onClick={() => navigate(-1)} type="button">
                             戻る
-                        </button>
-                        <button className="account-btn account-btn--primary" onClick={handleSave} disabled={isSaving} type="button">
+                        </Button>
+                        <Button variant="ghost" className={BUTTON_CLASS.primary} onClick={handleSave} disabled={isSaving} type="button">
                             {isSaving ? '保存中...' : '保存する'}
-                        </button>
+                        </Button>
                     </div>
 
                 </div>{/* ／account-body */}
@@ -454,15 +480,17 @@ const AccountPage: React.FC = () => {
             {showSaveModal && (
                 emailUnverified ? (
                     <div className="account-modal-overlay">
-                        <div className="account-modal">
-                            <p className="account-modal__text">保存しました。</p>
-                            <p className="account-modal__text">
-                                メールアドレスを変更したため、再確認が必要です。新しいメールアドレスに確認メールを送信しました。確認が完了するまで次回ログインできません。
-                            </p>
-                            <button className="account-btn account-btn--primary" onClick={() => navigate('/')} type="button">
-                                閉じる
-                            </button>
-                        </div>
+                        <FocusLock returnFocus>
+                            <div className="account-modal" role="dialog" aria-modal="true" aria-labelledby="account-saved-title">
+                                <p id="account-saved-title" className="account-modal__text">保存しました。</p>
+                                <p className="account-modal__text">
+                                    メールアドレスを変更したため、再確認が必要です。新しいメールアドレスに確認メールを送信しました。確認が完了するまで次回ログインできません。
+                                </p>
+                                <Button variant="ghost" className={BUTTON_CLASS.primary} onClick={() => navigate('/')} type="button">
+                                    閉じる
+                                </Button>
+                            </div>
+                        </FocusLock>
                     </div>
                 ) : (
                     <div className="account-modal-overlay" onClick={() => navigate('/')} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && navigate('/')}>
