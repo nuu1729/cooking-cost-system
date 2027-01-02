@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { dishApi, fetchAllPages } from '@/api';
+import LoadError from '@/components/common/LoadError';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import './CalculatorPage.scss';
@@ -95,10 +96,13 @@ const CalculatorPage: React.FC = () => {
     const [priceInput, setPriceInput] = useState<string>('');
     const [targetRatio, setTargetRatio] = useState<number>(30);
     const [isLoading, setIsLoading] = useState(true);
+    const [hasLoadError, setHasLoadError] = useState(false);
     const [priceErr, setPriceErr] = useState(false);
 
     // お品一覧取得
-    useEffect(() => {
+    const loadDishes = () => {
+        setIsLoading(true);
+        setHasLoadError(false);
         fetchAllPages(page => dishApi.getAll({ sortBy: 'name', sortOrder: 'ASC', ...page }))
             .then(res => {
                 if (res.success && res.data) {
@@ -111,9 +115,14 @@ const CalculatorPage: React.FC = () => {
                     })));
                 }
             })
-            .catch(console.error)
+            .catch(error => {
+                console.error('Failed to fetch dishes', error);
+                setHasLoadError(true);
+            })
             .finally(() => setIsLoading(false));
-    }, []);
+    };
+
+    useEffect(() => { loadDishes(); }, []);
 
     // お品選択ハンドラー
     const handleSelect = (id: number | '') => {
@@ -194,18 +203,18 @@ const CalculatorPage: React.FC = () => {
                     <div className="calc-form-block">
                         <Label htmlFor="calc-dish" className={LABEL_CLASS}>お品を選択</Label>
                         {/* スマートフォンで OS 標準の選択画面を使うため、ネイティブの select を維持する */}
-                        <select
+                        {hasLoadError ? <LoadError onRetry={loadDishes} /> : <select
                             id="calc-dish"
                             className="c-select"
                             value={selectedId}
-                            disabled={isLoading}
+                            disabled={isLoading || dishes.length === 0}
                             onChange={e => handleSelect(e.target.value === '' ? '' : Number(e.target.value))}
                         >
-                            <option value="">{isLoading ? '読み込み中...' : '-- 選択してください --'}</option>
+                            <option value="">{isLoading ? '読み込み中...' : dishes.length === 0 ? 'お品が登録されていません' : '-- 選択してください --'}</option>
                             {dishes.map(d => (
                                 <option key={d.id} value={d.id}>{d.name}</option>
                             ))}
-                        </select>
+                        </select>}
                     </div>
 
                     {/* 食材原価（読み取り専用） */}
