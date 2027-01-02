@@ -302,11 +302,13 @@
 .mobile-card-list {
     display: none; // デスクトップでは非表示
 
+    // 文字色と背景は、コントラスト比 4.5:1 以上になる組み合わせにする（WCAG 2.1 AA）
+
     .mobile-loading,
     .mobile-empty {
         padding: 3rem 1rem;
         text-align: center;
-        color: #94a3b8;
+        color: #64748b;
         font-style: italic;
     }
 
@@ -354,12 +356,12 @@
                 }
 
                 &--edit {
-                    background: #10b981;
+                    background: #047857;
                     color: white;
                 }
 
                 &--delete {
-                    background: #ef4444;
+                    background: #dc2626;
                     color: white;
                 }
             }
@@ -395,7 +397,7 @@
             .card-price {
                 font-size: 0.95rem;
                 font-weight: 800;
-                color: #10b981;
+                color: #047857;
                 font-variant-numeric: tabular-nums;
                 margin-top: 0.2rem;
             }
@@ -410,12 +412,12 @@
             .card-unit {
                 font-size: 0.75rem;
                 font-weight: 500;
-                color: #94a3b8;
+                color: #64748b;
             }
 
             .card-sub {
                 font-size: 0.8rem;
-                color: #94a3b8;
+                color: #64748b;
                 margin-top: 0.2rem;
                 white-space: nowrap;
                 overflow: hidden;
