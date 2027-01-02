@@ -65,7 +65,7 @@ $c-card-border : #e2e8f0;
 
   // ── ナロー時: 1カラム（左→右の縦積み） ──
   @include mobile {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr); // 長い名前があっても画面の幅を超えないようにする
     padding-left: 0;
     height: auto;
     max-height: none;
@@ -149,53 +149,11 @@ $c-card-border : #e2e8f0;
   flex-shrink: 0;
 }
 
-.form-label {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: $c-text;
-  letter-spacing: 0.01em;
-}
-
-.form-err {
-  margin: 2px 0 0;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: $c-danger;
-}
-
-/* ── 入力欄（共通） ──────────── */
-.p-input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: $c-bg-input;
-  border: 2px solid transparent;
-  border-radius: 9px;
-  font-size: 1.05rem;
-  color: $c-text;
-  font-family: inherit;
-  box-sizing: border-box;
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
-
-  &:focus {
-    outline: none;
-    background: #fff;
-    border-color: $c-green;
-    box-shadow: 0 0 0 4px rgba(78, 203, 158, 0.14);
-  }
-
-  &::placeholder { color: #c4c4c4; font-size: 0.95rem; }
-
-  &--num      { text-align: right; }
-  &--err      { border-color: $c-danger !important; background: #fff6f5; }
-  &--readonly { cursor: default; color: $c-sub; }
-}
-
 /* ── 量行（入力 + 単位ピル） ─── */
 .amount-row {
   display: flex;
   gap: 0.5rem;
   align-items: stretch;
-  .p-input { flex: 1; min-width: 0; }
 }
 
 .unit-pill {
@@ -213,21 +171,6 @@ $c-card-border : #e2e8f0;
   flex-shrink: 0;
 }
 
-.unit-select {
-  background: transparent;
-  border: none;
-  outline: none;
-  font-size: 1.05rem;
-  font-weight: 700;
-  color: $c-sub;
-  font-family: inherit;
-  appearance: none;
-  -webkit-appearance: none;
-  cursor: pointer;
-  min-width: 26px;
-  padding: 0;
-}
-
 /* ── 値段行 ─────────────────── */
 .price-row {
   position: relative;
@@ -239,8 +182,8 @@ $c-card-border : #e2e8f0;
     color: $c-sub;
     font-size: 1.05rem;
     pointer-events: none;
+    z-index: 1;
   }
-  .p-input { padding-left: 2rem; }
 }
 
 /* ── サジェスト ──────────────── */
@@ -268,6 +211,8 @@ $c-card-border : #e2e8f0;
 }
 
 .suggest-item {
+  width: 100%;
+  text-align: left;
   padding: 0.55rem 0.9rem;
   display: flex;
   justify-content: space-between;
@@ -275,54 +220,10 @@ $c-card-border : #e2e8f0;
   cursor: pointer;
   font-size: 1rem;
   transition: background 0.1s;
-  &:hover { background: $c-green-light; }
+  &:hover, &:focus-visible { background: $c-green-light; }
+  &:focus-visible { outline: 2px solid $c-green-dark; outline-offset: -2px; }
   .si-name { font-weight: 700; color: $c-text; }
   .si-meta { font-size: 0.85rem; color: $c-sub; }
-}
-
-/* ── リスト追加ボタン ─────────── */
-.add-btn {
-  width: 100%;
-  padding: 1rem 1rem;
-  background: $c-green;
-  border: none;
-  border-radius: 11px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #fff;
-  cursor: pointer;
-  white-space: pre-line;
-  text-align: center;
-  line-height: 1.5;
-  transition: background 0.16s, transform 0.14s, box-shadow 0.16s;
-  margin-top: 0.2rem;
-  font-family: inherit;
-  flex-shrink: 0;
-  box-shadow: 0 3px 10px rgba(78, 203, 158, 0.38);
-  letter-spacing: 0.01em;
-
-  &:hover:not(:disabled) {
-    background: $c-green-dark;
-    transform: translateY(-1px);
-    box-shadow: 0 5px 16px rgba(78, 203, 158, 0.45);
-  }
-  &:active:not(:disabled) { transform: none; box-shadow: none; }
-  &:disabled { opacity: 0.35; cursor: not-allowed; box-shadow: none; }
-}
-
-.cancel-btn {
-  width: 100%;
-  background: none;
-  border: none;
-  font-size: 0.8rem;
-  color: $c-sub;
-  text-decoration: underline;
-  cursor: pointer;
-  padding: 0.2rem;
-  text-align: center;
-  font-family: inherit;
-  flex-shrink: 0;
-  &:hover { color: $c-text; }
 }
 
 /* ================================================
@@ -437,22 +338,6 @@ $c-card-border : #e2e8f0;
   flex-shrink: 0;
 }
 
-.ic-btn {
-  width: 26px;
-  height: 26px;
-  border-radius: 6px;
-  border: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-  transition: background 0.12s, transform 0.1s;
-
-  &--edit { background: #d4efdf; &:hover { background: #aedfc5; transform: scale(1.05); } }
-  &--del  { background: #fde0da; &:hover { background: #f9c0b0; transform: scale(1.05); } }
-}
-
 /* ── 下部バー ────────────────── */
 .bottom-bar {
   flex-shrink: 0;
@@ -500,29 +385,6 @@ $c-card-border : #e2e8f0;
   }
 }
 
-.confirm-btn {
-  padding: 0.7rem 1.75rem;
-  background: $c-text;
-  border: none;
-  border-radius: 10px;
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #fff;
-  cursor: pointer;
-  font-family: inherit;
-  white-space: nowrap;
-  transition: background 0.14s, transform 0.13s, box-shadow 0.14s;
-  box-shadow: 0 3px 10px rgba(0,0,0,0.22);
-  letter-spacing: 0.01em;
-
-  &:hover:not(:disabled) {
-    background: #111;
-    transform: translateY(-1px);
-    box-shadow: 0 5px 16px rgba(0,0,0,0.28);
-  }
-  &:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
-}
-
 /* ================================================
    確認モーダル
    ================================================ */
@@ -554,13 +416,6 @@ $c-card-border : #e2e8f0;
   justify-content: space-between;
   align-items: center;
   h2 { margin: 0; font-size: 1.05rem; font-weight: 800; color: $c-text; }
-}
-
-.modal-x {
-  background: none; border: none;
-  font-size: 1.4rem; color: #bbb; cursor: pointer; line-height: 1; padding: 0;
-  transition: color 0.12s;
-  &:hover { color: $c-text; }
 }
 
 .modal-body {
@@ -601,19 +456,3 @@ $c-card-border : #e2e8f0;
   display: flex; gap: 0.6rem;
 }
 
-.modal-cancel {
-  flex: 1; padding: 0.8rem; border-radius: 10px; font-weight: 700; font-size: 0.95rem;
-  background: #fff; border: 2px solid #ddd; color: $c-sub;
-  cursor: pointer; font-family: inherit; transition: background 0.12s;
-  &:hover { background: #f4f4f4; }
-  &:disabled { opacity: 0.5; cursor: not-allowed; }
-}
-
-.modal-submit {
-  flex: 1.5; padding: 0.8rem; border-radius: 10px; font-weight: 800; font-size: 0.95rem;
-  background: $c-green; border: none; color: #fff;
-  cursor: pointer; font-family: inherit; transition: background 0.14s, transform 0.12s;
-  box-shadow: 0 3px 10px rgba(78,203,158,0.4);
-  &:hover:not(:disabled) { background: $c-green-dark; transform: translateY(-1px); }
-  &:disabled { background: #c0c0c0; cursor: not-allowed; transform: none; box-shadow: none; }
-}

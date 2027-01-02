@@ -146,3 +146,51 @@ export const masterInput = (focusClasses: string, extraClasses = '') =>
  */
 export const formInput = (focusClasses: string, extraClasses = '') =>
     join(INPUT_CORE, 'w-full px-6 py-4', focusClasses, extraClasses);
+
+/**
+ * 仕込み・お品の登録画面（prep / dish）で共通のスタイル。
+ * 配置は各画面の SCSS（prep.scss / dish.scss）が持ち、ここでは部品の見た目だけを決める。
+ */
+export const RECIPE_LABEL = 'text-[0.95rem] leading-normal font-bold tracking-[0.01em]';
+
+export const RECIPE_ERROR = 'mt-0.5 text-xs font-semibold text-red-700';
+
+/** 例: recipeInput('text-right') */
+export const recipeInput = (extraClasses = '') =>
+    join(
+        'h-auto rounded-[9px] border-2 border-transparent bg-[#efefef] px-4 py-3 text-[1.05rem] md:text-[1.05rem] text-[#2d2d2d] transition-all',
+        'placeholder:text-[0.95rem] placeholder:text-[#c4c4c4]',
+        'focus-visible:border-[#4ecb9e] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#4ecb9e]/14',
+        'aria-invalid:border-[#e87c6a] aria-invalid:bg-[#fff6f5] aria-invalid:ring-0',
+        extraClasses,
+    );
+
+const recipeButton = (className: string): MasterButtonProps => ({ variant: 'ghost', type: 'button', className });
+
+/** カード内のアイコンボタン。スマートフォンでは押しやすいよう 44px にする。 */
+const RECIPE_ICON_BUTTON = 'size-[26px] rounded-[6px] border-0 p-0 hover:scale-105 max-sm:size-11 [&_svg]:size-3.5 max-sm:[&_svg]:size-5';
+
+/** MASTER_* と同じく、`<Button {...RECIPE_BUTTON.add}>` のように属性の最後で展開して使う。 */
+export const RECIPE_BUTTON = {
+    add: recipeButton(join(
+        'mt-[0.2rem] h-auto w-full rounded-[11px] border-0 bg-[#4ecb9e] p-4 text-[1.15rem] leading-normal font-extrabold tracking-[0.01em] whitespace-pre-line text-white',
+        'shadow-[0_3px_10px_rgba(78,203,158,0.38)] hover:-translate-y-px hover:bg-[#3aad87] hover:text-white hover:shadow-[0_5px_16px_rgba(78,203,158,0.45)]',
+        'disabled:opacity-35 disabled:shadow-none',
+    )),
+    cancelEdit: recipeButton('h-auto w-full border-0 p-[0.2rem] text-[0.8rem] font-normal text-[#666] underline hover:bg-transparent hover:text-[#2d2d2d] max-sm:min-h-11'),
+    editItem: recipeButton(join(RECIPE_ICON_BUTTON, 'bg-[#d4efdf] hover:bg-[#aedfc5]')),
+    deleteItem: recipeButton(join(RECIPE_ICON_BUTTON, 'bg-[#fde0da] hover:bg-[#f9c0b0]')),
+    confirm: recipeButton(join(
+        'h-auto rounded-[10px] border-0 bg-[#2d2d2d] px-7 py-[0.7rem] text-[1.15rem] font-extrabold tracking-[0.01em] text-white',
+        'shadow-[0_3px_10px_rgba(0,0,0,0.22)] hover:-translate-y-px hover:bg-[#111] hover:text-white hover:shadow-[0_5px_16px_rgba(0,0,0,0.28)]',
+        'disabled:opacity-35 disabled:shadow-none',
+    )),
+    // 44px の範囲を押せるようにしつつ、負の余白で見出しの高さを保つ
+    dialogClose: recipeButton('-my-2.5 -mr-3 size-11 border-0 text-[#666] hover:bg-transparent hover:text-[#2d2d2d] [&_svg]:size-5'),
+    dialogCancel: recipeButton('h-auto flex-1 rounded-[10px] border-2 border-[#ddd] bg-white p-[0.8rem] text-[0.95rem] font-bold text-[#666] hover:bg-[#f4f4f4] hover:text-[#666]'),
+    dialogSubmit: recipeButton(join(
+        'h-auto flex-[1.5] rounded-[10px] border-0 bg-[#4ecb9e] p-[0.8rem] text-[0.95rem] font-extrabold text-white',
+        'shadow-[0_3px_10px_rgba(78,203,158,0.4)] hover:-translate-y-px hover:bg-[#3aad87] hover:text-white',
+        'disabled:bg-[#c0c0c0] disabled:opacity-100 disabled:shadow-none',
+    )),
+};

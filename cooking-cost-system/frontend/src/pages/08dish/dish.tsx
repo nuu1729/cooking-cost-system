@@ -4,6 +4,12 @@ import { toast } from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { dishApi } from '@/api';
 import { OhiItem, UnifiedItem } from '../../types';
+import FocusLock from 'react-focus-lock';
+import { Pencil, Trash2, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { RECIPE_BUTTON, RECIPE_ERROR, RECIPE_LABEL, recipeInput } from '@/lib/ui-classes';
 import './dish.scss';
 
 const DishPage: React.FC = () => {
@@ -210,26 +216,38 @@ const DishPage: React.FC = () => {
 
                     {/* 仕込み（検索） */}
                     <div className="dish-form-block">
-                        <label className="dish-form-label">仕込み（検索）</label>
-                        <div className="dish-input-wrap">
-                            <input
+                        <Label htmlFor="dish-search" className={RECIPE_LABEL}>仕込み（検索）</Label>
+                        <div
+                            className="dish-input-wrap"
+                            onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setShowSuggestions(false); }}
+                            onKeyDown={(e) => { if (e.key === 'Escape') setShowSuggestions(false); }}
+                        >
+                            <Input
+                                id="dish-search"
                                 type="text"
-                                className="d-input"
+                                className={recipeInput()}
                                 value={searchTerm}
                                 onChange={(e) => { setSearchTerm(e.target.value); setShowSuggestions(true); }}
                                 onFocus={() => setShowSuggestions(true)}
                                 placeholder="例：ごはん（中）"
                             />
                             {showSuggestions && suggestions.length > 0 && (
-                                <ul className="dish-suggest-list">
+                                /* onMouseDown: 候補を押したときに入力欄のフォーカスが外れ、選ぶ前に閉じるのを防ぐ */
+                                <ul className="dish-suggest-list" onMouseDown={(e) => e.preventDefault()}>
                                     {suggestions.map(prep => (
-                                        <li
-                                            key={prep.id}
-                                            className="dish-suggest-item"
-                                            onMouseDown={() => handleSelectPrep(prep)}
-                                        >
-                                            <span className="dsi-name">{prep.name}</span>
-                                            <span className="dsi-meta">¥{prep.unit_price.toFixed(1)}/{prep.unit}</span>
+                                        <li key={prep.id}>
+                                            <button
+                                                type="button"
+                                                className="dish-suggest-item"
+                                                onClick={(e) => {
+                                                    handleSelectPrep(prep);
+                                                    // キーボードで選んだとき（detail が 0）は、続けて量を入力できるようにする
+                                                    if (e.detail === 0) document.getElementById('dish-amount')?.focus();
+                                                }}
+                                            >
+                                                <span className="dsi-name">{prep.name}</span>
+                                                <span className="dsi-meta">¥{prep.unit_price.toFixed(1)}/{prep.unit}</span>
+                                            </button>
                                         </li>
                                     ))}
                                 </ul>
@@ -239,12 +257,15 @@ const DishPage: React.FC = () => {
 
                     {/* 量 */}
                     <div className="dish-form-block">
-                        <label className="dish-form-label">量</label>
+                        <Label htmlFor="dish-amount" className={RECIPE_LABEL}>量</Label>
                         <div className="dish-amount-row">
-                            <input
+                            <Input
+                                id="dish-amount"
                                 type="text"
                                 inputMode="decimal"
-                                className={`d-input d-input--num${amountError ? ' d-input--err' : ''}`}
+                                className={recipeInput('text-right')}
+                                aria-invalid={amountError !== ''}
+                                aria-describedby={amountError ? 'dish-amount-error' : undefined}
                                 value={amount}
                                 onChange={(e) => {
                                     const v = e.target.value;
@@ -256,17 +277,18 @@ const DishPage: React.FC = () => {
                                 <span>{selectedPrep?.unit || 'g'}</span>
                             </div>
                         </div>
-                        {amountError && <p className="dish-form-err">{amountError}</p>}
+                        {amountError && <p id="dish-amount-error" className={RECIPE_ERROR}>{amountError}</p>}
                     </div>
 
                     {/* 値段 */}
                     <div className="dish-form-block">
-                        <label className="dish-form-label">値段</label>
+                        <Label htmlFor="dish-cost" className={RECIPE_LABEL}>値段</Label>
                         <div className="dish-price-row">
                             <span className="dish-yen">¥</span>
-                            <input
+                            <Input
+                                id="dish-cost"
                                 type="text"
-                                className="d-input d-input--num d-input--readonly"
+                                className={recipeInput('text-right pl-8 cursor-default text-[#666]')}
                                 value={calculatedCost === 0 ? '' : calculatedCost.toLocaleString()}
                                 readOnly
                                 placeholder="200"
@@ -276,26 +298,26 @@ const DishPage: React.FC = () => {
                     </div>
 
                     {/* 追加ボタン */}
-                    <button
-                        className="dish-add-btn"
+                    <Button
                         onClick={handleAddItem}
                         disabled={!selectedPrep || amount === '' || parseFloat(amount) <= 0}
+                        {...RECIPE_BUTTON.add}
                     >
                         {isEditing ? '変更を保存' : 'リスト\n追加'}
-                    </button>
+                    </Button>
 
                     {isEditing && (
-                        <button
-                            className="dish-cancel-btn"
+                        <Button
                             onClick={() => {
                                 setIsEditing(null);
                                 setSearchTerm('');
                                 setSelectedPrep(null);
                                 setAmount('');
                             }}
+                            {...RECIPE_BUTTON.cancelEdit}
                         >
                             キャンセル
-                        </button>
+                        </Button>
                     )}
                 </aside>
 
@@ -323,28 +345,20 @@ const DishPage: React.FC = () => {
                                                 <p className="dic-cost">¥{item.cost.toLocaleString()}</p>
                                             </div>
                                             <div className="dic-actions">
-                                                <button
-                                                    className="dic-btn dic-btn--edit"
+                                                <Button
                                                     onClick={() => handleEditItem(item)}
                                                     title="編集"
+                                                    aria-label={`${item.prep?.name}を編集`} {...RECIPE_BUTTON.editItem}
                                                 >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width={14}>
-                                                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                                    </svg>
-                                                </button>
-                                                <button
-                                                    className="dic-btn dic-btn--del"
+                                                    <Pencil strokeWidth={2.5} aria-hidden="true" />
+                                                </Button>
+                                                <Button
                                                     onClick={() => handleDeleteItem(item.id!)}
                                                     title="削除"
+                                                    aria-label={`${item.prep?.name}を削除`} {...RECIPE_BUTTON.deleteItem}
                                                 >
-                                                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" width={14}>
-                                                        <polyline points="3 6 5 6 21 6" />
-                                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                                                        <path d="M10 11v6M14 11v6" />
-                                                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                                                    </svg>
-                                                </button>
+                                                    <Trash2 strokeWidth={2.5} aria-hidden="true" />
+                                                </Button>
                                             </div>
                                         </motion.div>
                                     ))}
@@ -358,23 +372,25 @@ const DishPage: React.FC = () => {
                         {/* 左：お品名 + 販売価格 */}
                         <div className="dish-bottom-fields">
                             <div className="dish-form-block">
-                                <label className="dish-form-label">お品名</label>
-                                <input
+                                <Label htmlFor="dish-name" className={RECIPE_LABEL}>お品名</Label>
+                                <Input
+                                    id="dish-name"
                                     type="text"
-                                    className="d-input"
+                                    className={recipeInput()}
                                     value={dishName}
                                     onChange={(e) => setDishName(e.target.value)}
                                     placeholder="例：ロコモコ"
                                 />
                             </div>
                             <div className="dish-form-block">
-                                <label className="dish-form-label">販売価格（任意）</label>
+                                <Label htmlFor="dish-selling-price" className={RECIPE_LABEL}>販売価格（任意）</Label>
                                 <div className="dish-price-row">
                                     <span className="dish-yen">¥</span>
-                                    <input
+                                    <Input
+                                        id="dish-selling-price"
                                         type="text"
                                         inputMode="numeric"
-                                        className="d-input d-input--num"
+                                        className={recipeInput('text-right pl-8')}
                                         value={sellingPriceInput}
                                         onChange={(e) => {
                                             const v = e.target.value;
@@ -391,13 +407,13 @@ const DishPage: React.FC = () => {
                             <p className="dish-total-text">
                                 合計金額：<span>¥{totalCost.toLocaleString()}</span>
                             </p>
-                            <button
-                                className="dish-confirm-btn"
+                            <Button
                                 onClick={handleConfirm}
                                 disabled={!dishName.trim() || items.length === 0}
+                                {...RECIPE_BUTTON.confirm}
                             >
                                 お品確定
-                            </button>
+                            </Button>
                         </div>
                     </div>
                 </main>
@@ -407,61 +423,66 @@ const DishPage: React.FC = () => {
             {/* ===================== 確認モーダル ===================== */}
             <AnimatePresence>
                 {showConfirmModal && (
-                    <div className="dish-modal-overlay">
-                        <motion.div
-                            className="dish-modal"
-                            initial={{ scale: 0.92, opacity: 0, y: 16 }}
-                            animate={{ scale: 1, opacity: 1, y: 0 }}
-                            exit={{ scale: 0.92, opacity: 0, y: 16 }}
-                        >
-                            <div className="dish-modal-head">
-                                <h2>お品内容の確認</h2>
-                                <button className="dish-modal-x" onClick={() => setShowConfirmModal(false)}>×</button>
-                            </div>
-                            <div className="dish-modal-body">
-                                <div className="dish-modal-row">
-                                    <span className="dml">お品名</span>
-                                    <span className="dmv dmv--green">{dishName}</span>
+                    <div className="dish-modal-overlay" onKeyDown={(e) => { if (e.key === 'Escape' && !isSubmitting) setShowConfirmModal(false); }}>
+                        <FocusLock returnFocus className="flex w-full justify-center">
+                            <motion.div
+                                className="dish-modal"
+                                role="dialog"
+                                aria-modal="true"
+                                aria-labelledby="dish-confirm-title"
+                                initial={{ scale: 0.92, opacity: 0, y: 16 }}
+                                animate={{ scale: 1, opacity: 1, y: 0 }}
+                                exit={{ scale: 0.92, opacity: 0, y: 16 }}
+                            >
+                                <div className="dish-modal-head">
+                                    <h2 id="dish-confirm-title">お品内容の確認</h2>
+                                    <Button onClick={() => setShowConfirmModal(false)} disabled={isSubmitting} aria-label="閉じる" {...RECIPE_BUTTON.dialogClose}><X aria-hidden="true" /></Button>
                                 </div>
-                                <div className="dish-modal-row">
-                                    <span className="dml">食材原価</span>
-                                    <span className="dmv dmv--bold">¥ {totalCost.toLocaleString()}</span>
-                                </div>
-                                {sellingPriceInput !== '' && (
+                                <div className="dish-modal-body">
                                     <div className="dish-modal-row">
-                                        <span className="dml">販売価格</span>
-                                        <span className="dmv dmv--green">¥ {Number(sellingPriceInput).toLocaleString()}</span>
+                                        <span className="dml">お品名</span>
+                                        <span className="dmv dmv--green">{dishName}</span>
                                     </div>
-                                )}
-                                <div className="dish-modal-items">
-                                    <p className="dish-modal-items-ttl">構成仕込み品 ({items.length}件)</p>
-                                    <div className="dish-modal-items-list">
-                                        {items.map(item => (
-                                            <div key={item.id} className="dish-modal-item">
-                                                <span className="dmi-name">{item.prep?.name}</span>
-                                                <span className="dmi-detail">{item.amount}{item.unit} / ¥{item.cost.toLocaleString()}</span>
-                                            </div>
-                                        ))}
+                                    <div className="dish-modal-row">
+                                        <span className="dml">食材原価</span>
+                                        <span className="dmv dmv--bold">¥ {totalCost.toLocaleString()}</span>
+                                    </div>
+                                    {sellingPriceInput !== '' && (
+                                        <div className="dish-modal-row">
+                                            <span className="dml">販売価格</span>
+                                            <span className="dmv dmv--green">¥ {Number(sellingPriceInput).toLocaleString()}</span>
+                                        </div>
+                                    )}
+                                    <div className="dish-modal-items">
+                                        <p className="dish-modal-items-ttl">構成仕込み品 ({items.length}件)</p>
+                                        <div className="dish-modal-items-list">
+                                            {items.map(item => (
+                                                <div key={item.id} className="dish-modal-item">
+                                                    <span className="dmi-name">{item.prep?.name}</span>
+                                                    <span className="dmi-detail">{item.amount}{item.unit} / ¥{item.cost.toLocaleString()}</span>
+                                                </div>
+                                            ))}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
-                            <div className="dish-modal-foot">
-                                <button
-                                    className="dish-modal-cancel"
-                                    onClick={() => setShowConfirmModal(false)}
-                                    disabled={isSubmitting}
-                                >
-                                    キャンセル
-                                </button>
-                                <button
-                                    className="dish-modal-submit"
-                                    onClick={handleFinalSubmit}
-                                    disabled={isSubmitting}
-                                >
-                                    {isSubmitting ? '登録中...' : 'この内容で確定する'}
-                                </button>
-                            </div>
-                        </motion.div>
+                                <div className="dish-modal-foot">
+                                    <Button
+                                        onClick={() => setShowConfirmModal(false)}
+                                        disabled={isSubmitting}
+                                        {...RECIPE_BUTTON.dialogCancel}
+                                    >
+                                        キャンセル
+                                    </Button>
+                                    <Button
+                                        onClick={handleFinalSubmit}
+                                        disabled={isSubmitting}
+                                        {...RECIPE_BUTTON.dialogSubmit}
+                                    >
+                                        {isSubmitting ? '登録中...' : 'この内容で確定する'}
+                                    </Button>
+                                </div>
+                            </motion.div>
+                        </FocusLock>
                     </div>
                 )}
             </AnimatePresence>
