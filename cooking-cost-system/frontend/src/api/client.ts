@@ -1,5 +1,6 @@
 import axios, { AxiosResponse, AxiosError } from 'axios';
 import toast from 'react-hot-toast';
+import { waitForServerWake } from './serverWake';
 import { trackSlowRequests } from './slowRequests';
 
 declare module 'axios' {
@@ -28,6 +29,7 @@ const apiClient = axios.create({
     },
 });
 
+apiClient.defaults.adapter = waitForServerWake(axios.getAdapter(apiClient.defaults.adapter));
 trackSlowRequests(apiClient);
 
 // エラーメッセージ取得

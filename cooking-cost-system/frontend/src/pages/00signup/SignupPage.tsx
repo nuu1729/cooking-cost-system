@@ -38,9 +38,7 @@ type FormData = yup.InferType<typeof schema>;
 const SignupPage: React.FC = () => {
     const navigate = useNavigate();
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
-    const [isTermsOpen, setIsTermsOpen] = useState(false);
-    const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
-    
+
     // Confirmation Modal State
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
     const [isRegistering, setIsRegistering] = useState(false);
@@ -233,18 +231,6 @@ const SignupPage: React.FC = () => {
                                 error={errors.confirmPassword?.message}
                                 {...register('confirmPassword')}
                             />
-                            {/* Terms and Privacy Links */}
-                            <div className="text-xs text-gray-500 text-center">
-                                アカウントを作成することで、
-                                <Button type="button" onClick={() => setIsTermsOpen(true)} variant="ghost" className={`${AUTH_BUTTON.link} mx-1 text-xs font-normal`}>
-                                    利用規約
-                                </Button>
-                                と
-                                <Button type="button" onClick={() => setIsPrivacyOpen(true)} variant="ghost" className={`${AUTH_BUTTON.link} mx-1 text-xs font-normal`}>
-                                    プライバシーポリシー
-                                </Button>
-                                に同意したものとみなされます。
-                            </div>
 
                             {/* Error Box */}
                             {errorMessage && (
@@ -287,19 +273,6 @@ const SignupPage: React.FC = () => {
                     </motion.div>
                 </div>
             </main>
-
-            {/* Modals */}
-            <Modal isOpen={isTermsOpen} onClose={() => setIsTermsOpen(false)} title="利用規約">
-                <p>ここに利用規約の全文が表示されます。</p>
-                <p className="mt-2 text-gray-400">（ダミーテキスト：当サービスを利用するには...）</p>
-                <p className="mt-2 text-gray-400">Lorem ipsum dolor sit amet, consectetur adipiscing elit...</p>
-            </Modal>
-            
-            <Modal isOpen={isPrivacyOpen} onClose={() => setIsPrivacyOpen(false)} title="プライバシーポリシー">
-                <p>ここにプライバシーポリシーの全文が表示されます。</p>
-                <p className="mt-2 text-gray-400">（ダミーテキスト：当サービスは個人情報を適切に...）</p>
-                <p className="mt-2 text-gray-400">Lorem ipsum dolor sit amet, consectetur adipiscing elit...</p>
-            </Modal>
 
             {/* Confirmation Modal */}
             {isConfirmOpen && pendingData && (
@@ -384,22 +357,6 @@ const Dialog: React.FC<DialogProps> = ({ title, titleClassName = '', className =
                 </div>
             </FocusLock>
         </div>
-    );
-};
-
-const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
-    if (!isOpen) return null;
-    return (
-        <Dialog title={title} titleClassName="mb-4" className="max-w-lg" onClose={onClose}>
-            <div className="text-sm text-gray-700 max-h-60 overflow-y-auto">
-                {children}
-            </div>
-            <div className="mt-6 flex justify-end">
-                <Button type="button" variant="ghost" className={`${AUTH_BUTTON.primary} w-auto py-2.5 font-normal shadow-none`} onClick={onClose}>
-                    閉じる
-                </Button>
-            </div>
-        </Dialog>
     );
 };
 
