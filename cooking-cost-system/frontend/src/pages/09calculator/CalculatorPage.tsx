@@ -1,7 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { dishApi, fetchAllPages } from '@/api';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import './CalculatorPage.scss';
+
+// 食材原価・販売価格の入力欄。左の pl-8 は「¥」を重ねる分
+const PRICE_INPUT_CLASS =
+    'h-auto rounded-[9px] border-2 border-transparent bg-[#efefef] py-3 pr-4 pl-8 text-right text-[1.05rem] md:text-[1.05rem] transition-all ' +
+    'placeholder:text-[#c4c4c4] focus-visible:border-[#4ecb9e] focus-visible:bg-white focus-visible:ring-4 focus-visible:ring-[#4ecb9e]/14 ' +
+    'aria-invalid:border-[#e87c6a] aria-invalid:bg-[#fff6f5] aria-invalid:ring-0';
+const LABEL_CLASS = 'text-[0.9rem] leading-normal font-bold';
 
 // ── 判定型 ──────────────────────────────────────────────
 type Judgment = 'excellent' | 'good' | 'warning' | 'danger';
@@ -183,31 +192,31 @@ const CalculatorPage: React.FC = () => {
 
                     {/* お品選択 */}
                     <div className="calc-form-block">
-                        <label className="calc-form-label">お品を選択</label>
-                        {isLoading ? (
-                            <div className="c-input c-input--readonly">読み込み中...</div>
-                        ) : (
-                            <select
-                                className="c-select"
-                                value={selectedId}
-                                onChange={e => handleSelect(e.target.value === '' ? '' : Number(e.target.value))}
-                            >
-                                <option value="">-- 選択してください --</option>
-                                {dishes.map(d => (
-                                    <option key={d.id} value={d.id}>{d.name}</option>
-                                ))}
-                            </select>
-                        )}
+                        <Label htmlFor="calc-dish" className={LABEL_CLASS}>お品を選択</Label>
+                        {/* スマートフォンで OS 標準の選択画面を使うため、ネイティブの select を維持する */}
+                        <select
+                            id="calc-dish"
+                            className="c-select"
+                            value={selectedId}
+                            disabled={isLoading}
+                            onChange={e => handleSelect(e.target.value === '' ? '' : Number(e.target.value))}
+                        >
+                            <option value="">{isLoading ? '読み込み中...' : '-- 選択してください --'}</option>
+                            {dishes.map(d => (
+                                <option key={d.id} value={d.id}>{d.name}</option>
+                            ))}
+                        </select>
                     </div>
 
                     {/* 食材原価（読み取り専用） */}
                     <div className="calc-form-block">
-                        <label className="calc-form-label">食材原価</label>
+                        <Label htmlFor="calc-cost" className={LABEL_CLASS}>食材原価</Label>
                         <div className="c-price-row">
                             <span className="c-yen">¥</span>
-                            <input
+                            <Input
+                                id="calc-cost"
                                 type="text"
-                                className="c-input c-input--num c-input--readonly"
+                                className={`${PRICE_INPUT_CLASS} cursor-default text-[#666]`}
                                 value={selectedId !== '' ? cost.toLocaleString() : ''}
                                 readOnly
                                 placeholder="0"
@@ -218,13 +227,16 @@ const CalculatorPage: React.FC = () => {
 
                     {/* 販売価格（手入力可） */}
                     <div className="calc-form-block">
-                        <label className="calc-form-label">販売価格</label>
+                        <Label htmlFor="calc-price" className={LABEL_CLASS}>販売価格</Label>
                         <div className="c-price-row">
                             <span className="c-yen">¥</span>
-                            <input
+                            <Input
+                                id="calc-price"
                                 type="text"
                                 inputMode="numeric"
-                                className={`c-input c-input--num${priceErr ? ' c-input--err' : ''}`}
+                                className={`${PRICE_INPUT_CLASS} text-[#2d2d2d]`}
+                                aria-invalid={priceErr}
+                                aria-describedby={priceErr ? 'calc-price-error' : undefined}
                                 value={priceInput}
                                 placeholder="例：980"
                                 onChange={e => {
@@ -241,7 +253,7 @@ const CalculatorPage: React.FC = () => {
                                 }}
                             />
                         </div>
-                        {priceErr && <p style={{ fontSize: '0.75rem', color: '#e87c6a', margin: '2px 0 0', fontWeight: 600 }}>正の数値を入力してください</p>}
+                        {priceErr && <p id="calc-price-error" className="mt-0.5 text-xs font-semibold text-red-700">正の数値を入力してください</p>}
                     </div>
 
                     {/* 目標原価率スライダー */}
@@ -252,6 +264,8 @@ const CalculatorPage: React.FC = () => {
                         </div>
                         <input
                             type="range"
+                            aria-label="目標原価率"
+                            aria-valuetext={`${targetRatio}%`}
                             className="calc-slider"
                             min={20}
                             max={50}

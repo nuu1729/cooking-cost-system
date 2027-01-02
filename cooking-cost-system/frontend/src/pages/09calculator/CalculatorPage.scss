@@ -120,36 +120,6 @@ $j-danger-bg       : #fff0ee;
   gap: 6px;
 }
 
-.calc-form-label {
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: $c-text;
-}
-
-.c-input {
-  width: 100%;
-  padding: 0.75rem 1rem;
-  background: $c-bg-input;
-  border: 2px solid transparent;
-  border-radius: 9px;
-  font-size: 1.05rem;
-  color: $c-text;
-  font-family: inherit;
-  box-sizing: border-box;
-  transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
-
-  &:focus {
-    outline: none;
-    background: #fff;
-    border-color: $c-green;
-    box-shadow: 0 0 0 4px rgba(78, 203, 158, 0.14);
-  }
-  &::placeholder { color: #c4c4c4; }
-  &--readonly { cursor: default; color: $c-sub; }
-  &--err { border-color: $c-danger !important; background: #fff6f5; }
-  &--num { text-align: right; }
-}
-
 .c-select {
   width: 100%;
   padding: 0.75rem 1rem;
@@ -186,8 +156,8 @@ $j-danger-bg       : #fff0ee;
     color: $c-sub;
     font-size: 1.05rem;
     pointer-events: none;
+    z-index: 1;
   }
-  .c-input { padding-left: 2rem; }
 }
 
 /* ── スライダー ── */
@@ -233,6 +203,10 @@ input[type="range"].calc-slider {
     transition: transform 0.1s, box-shadow 0.1s;
     &:active { transform: scale(1.15); box-shadow: 0 3px 10px rgba(78, 203, 158, 0.6); }
   }
+
+  // キーボード操作のとき、つまみにフォーカスの位置を示す
+  &:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 5px $c-green-dark; }
+  &:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px #fff, 0 0 0 5px $c-green-dark; }
 }
 
 .calc-slider-hint {
