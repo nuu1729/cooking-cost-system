@@ -1,11 +1,15 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
+import FocusLock from 'react-focus-lock';
 import { useNavigate } from 'react-router-dom';
 import { signinApi, authApi } from '@/api';
-import { CircleUserRound, Eye, EyeOff } from 'lucide-react';
+import { CircleUserRound, X } from 'lucide-react';
+import AuthField from '@/components/features/AuthField';
+import { Button } from '@/components/ui/button';
+import { AUTH_BUTTON } from '@/lib/ui-classes';
 
 // Validation Schema
 const schema = yup.object({
@@ -37,12 +41,9 @@ const SignupPage: React.FC = () => {
     const [isTermsOpen, setIsTermsOpen] = useState(false);
     const [isPrivacyOpen, setIsPrivacyOpen] = useState(false);
     
-    // Password Visibility State
-    const [showPassword, setShowPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    
     // Confirmation Modal State
     const [isConfirmOpen, setIsConfirmOpen] = useState(false);
+    const [isRegistering, setIsRegistering] = useState(false);
     const [pendingData, setPendingData] = useState<FormData | null>(null);
 
     // Registration Complete State（メール確認待ち）
@@ -67,6 +68,7 @@ const SignupPage: React.FC = () => {
 
     const handleFinalSubmit = async () => {
         if (!pendingData) return;
+        setIsRegistering(true); // 続けて押したときに、二重に登録しないようにする
 
         try {
             const response = await signinApi.register({
@@ -87,6 +89,8 @@ const SignupPage: React.FC = () => {
             } else {
                 setErrorMessage(message || 'アカウント作成に失敗しました。時間をおいて再度お試しください。');
             }
+        } finally {
+            setIsRegistering(false);
         }
     };
 
@@ -116,26 +120,26 @@ const SignupPage: React.FC = () => {
                         メール内のリンクをクリックして、メールアドレスの確認を完了してください。
                     </p>
 
-                    <button
+                    <Button type="button"
                         onClick={handleResendVerification}
                         disabled={resendState === 'sending'}
-                        className="w-full bg-[#1E90FF] text-white font-bold py-3 rounded-lg hover:bg-blue-600 transition-colors shadow-md disabled:opacity-50 disabled:cursor-not-allowed mb-3"
+                        variant="ghost" className={`${AUTH_BUTTON.primary} mb-3`}
                     >
                         {resendState === 'sending' ? '送信中...' : '確認メールを再送する'}
-                    </button>
+                    </Button>
                     {resendState === 'sent' && (
-                        <p className="text-xs text-green-600 mb-3">確認メールを再送しました。</p>
+                        <p role="status" className="text-xs text-green-800 mb-3">確認メールを再送しました。</p>
                     )}
                     {resendError && (
-                        <p className="text-xs text-red-600 mb-3">{resendError}</p>
+                        <p role="alert" className="text-xs text-red-700 mb-3">{resendError}</p>
                     )}
 
-                    <button
+                    <Button type="button"
                         onClick={() => navigate('/login')}
-                        className="w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-lg hover:bg-gray-300 transition-colors"
+                        variant="ghost" className={AUTH_BUTTON.secondary}
                     >
                         ログインページへ
-                    </button>
+                    </Button>
                 </div>
             </div>
         );
@@ -191,162 +195,92 @@ const SignupPage: React.FC = () => {
                         {/* Form */}
                         <form onSubmit={handleSubmit(onFormSubmit)} className="w-full space-y-2">
 
-                            {/* Name */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">お名前</label>
-                                <input
-                                    type="text"
-                                    {...register('name')}
-                                    placeholder="山田 太郎"
-                                    className={`w-full bg-[#BFBFBF]/50 border ${errors.name ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                />
-                                <AnimatePresence>
-                                    {errors.name && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.name.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            {/* Email */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">メールアドレス</label>
-                                <input
-                                    type="email"
-                                    {...register('email')}
-                                    placeholder="your@email.com"
-                                    className={`w-full bg-[#BFBFBF]/50 border ${errors.email ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                />
-                                <AnimatePresence>
-                                    {errors.email && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.email.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            {/* Password */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">パスワード</label>
-                                <div className="relative">
-                                    <input
-                                        type={showPassword ? "text" : "password"}
-                                        {...register('password')}
-                                        placeholder="8文字以上（大文字・小文字・数字を含む）"
-                                        className={`w-full bg-[#BFBFBF]/50 border ${errors.password ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 pr-10 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                    />
-                                    <button
-                                        type="button"
-                                        onMouseDown={() => setShowPassword(true)}
-                                        onMouseUp={() => setShowPassword(false)}
-                                        onMouseLeave={() => setShowPassword(false)}
-                                        className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600 focus:outline-none"
-                                        tabIndex={-1}
-                                    >
-                                        {showPassword ? <Eye /> : <EyeOff />}
-                                    </button>
-                                </div>
-                                <AnimatePresence>
-                                    {errors.password && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.password.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-
-                            {/* Confirm Password */}
-                            <div className="space-y-1">
-                                <label className="text-sm font-bold text-black pl-1 block">パスワード（確認）</label>
-                                <div className="relative">
-                                    <input
-                                        type={showConfirmPassword ? "text" : "password"}
-                                        {...register('confirmPassword')}
-                                        placeholder="パスワードを再入力"
-                                        className={`w-full bg-[#BFBFBF]/50 border ${errors.confirmPassword ? 'border-red-500' : 'border-gray-400'} rounded-lg px-4 py-3 pr-10 placeholder-gray-500 text-black focus:outline-none focus:ring-2 focus:ring-blue-400 focus:bg-white transition-colors`}
-                                    />
-                                    <button
-                                        type="button"
-                                        onMouseDown={() => setShowConfirmPassword(true)}
-                                        onMouseUp={() => setShowConfirmPassword(false)}
-                                        onMouseLeave={() => setShowConfirmPassword(false)}
-                                        className="absolute inset-y-0 right-0 px-3 flex items-center text-gray-600 focus:outline-none"
-                                        tabIndex={-1}
-                                    >
-                                        {showConfirmPassword ? <Eye /> : <EyeOff />}
-                                    </button>
-                                </div>
-                                <AnimatePresence>
-                                    {errors.confirmPassword && (
-                                        <motion.p
-                                            initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                                            className="text-red-500 text-xs mt-1 pl-1"
-                                        >
-                                            {errors.confirmPassword.message}
-                                        </motion.p>
-                                    )}
-                                </AnimatePresence>
-                            </div>
-                            
+                            <AuthField
+                                id="signup-name"
+                                label="お名前"
+                                type="text"
+                                autoComplete="username"
+                                placeholder="山田 太郎"
+                                error={errors.name?.message}
+                                {...register('name')}
+                            />
+                            <AuthField
+                                id="signup-email"
+                                label="メールアドレス"
+                                type="email"
+                                autoComplete="email"
+                                placeholder="your@email.com"
+                                error={errors.email?.message}
+                                {...register('email')}
+                            />
+                            <AuthField
+                                id="signup-password"
+                                label="パスワード"
+                                type="password"
+                                revealable
+                                autoComplete="new-password"
+                                placeholder="8文字以上（大文字・小文字・数字を含む）"
+                                error={errors.password?.message}
+                                {...register('password')}
+                            />
+                            <AuthField
+                                id="signup-confirm-password"
+                                label="パスワード（確認）"
+                                type="password"
+                                revealable
+                                autoComplete="new-password"
+                                placeholder="パスワードを再入力"
+                                error={errors.confirmPassword?.message}
+                                {...register('confirmPassword')}
+                            />
                             {/* Terms and Privacy Links */}
                             <div className="text-xs text-gray-500 text-center">
                                 アカウントを作成することで、
-                                <button type="button" onClick={() => setIsTermsOpen(true)} className="text-[#1E90FF] hover:underline mx-1">
+                                <Button type="button" onClick={() => setIsTermsOpen(true)} variant="ghost" className={`${AUTH_BUTTON.link} mx-1 text-xs font-normal`}>
                                     利用規約
-                                </button>
+                                </Button>
                                 と
-                                <button type="button" onClick={() => setIsPrivacyOpen(true)} className="text-[#1E90FF] hover:underline mx-1">
+                                <Button type="button" onClick={() => setIsPrivacyOpen(true)} variant="ghost" className={`${AUTH_BUTTON.link} mx-1 text-xs font-normal`}>
                                     プライバシーポリシー
-                                </button>
+                                </Button>
                                 に同意したものとみなされます。
                             </div>
 
                             {/* Error Box */}
                             {errorMessage && (
-                                <div className="bg-red-100 text-red-600 text-xs p-3 rounded border border-red-200 space-y-2">
+                                <div role="alert" className="bg-red-100 text-red-700 text-xs p-3 rounded border border-red-200 space-y-2">
                                     <p className="text-center">{errorMessage}</p>
                                     <div className="text-center">
-                                        <button
+                                        <Button
                                             type="button"
                                             onClick={() => navigate('/login')}
-                                            className="text-[#1E90FF] font-bold hover:underline text-xs"
+                                            variant="ghost" className={`${AUTH_BUTTON.link} text-xs max-sm:min-h-11`}
                                         >
                                             ログインページへ →
-                                        </button>
+                                        </Button>
                                     </div>
                                 </div>
                             )}
 
                             {/* Submit Button */}
-                            <button
+                            <Button
                                 type="submit"
                                 disabled={isSubmitting}
-                                className="w-full bg-[#1E90FF] hover:bg-blue-600 text-white font-bold py-3 px-4 rounded-lg shadow-md transition-all duration-200 transform hover:scale-[1.02] disabled:opacity-50 disabled:cursor-not-allowed mt-2"
+                                variant="ghost" className={`${AUTH_BUTTON.primary} mt-2 hover:scale-[1.02]`}
                             >
                                 アカウント作成
-                            </button>
+                            </Button>
 
                             {/* Back to Login Link */}
                             <div className="text-center pt-2">
                                 <span className="text-gray-500 text-sm">すでにアカウントをお持ちですか？ </span>
-                                <button
+                                <Button
                                     type="button"
                                     onClick={() => navigate('/login')}
-                                    className="text-[#1E90FF] text-sm font-bold hover:underline"
+                                    variant="ghost" className={`${AUTH_BUTTON.link} max-sm:min-h-11`}
                                 >
                                     ログイン
-                                </button>
+                                </Button>
                             </div>
 
                         </form>
@@ -369,77 +303,103 @@ const SignupPage: React.FC = () => {
 
             {/* Confirmation Modal */}
             {isConfirmOpen && pendingData && (
-                 <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 px-4">
-                 <div className="bg-white rounded-lg p-6 max-w-md w-full shadow-2xl relative">
-                     <button onClick={() => setIsConfirmOpen(false)} className="absolute top-4 right-4 text-gray-500 hover:text-black">
-                         ✕
-                     </button>
-                     <h3 className="text-xl font-bold mb-6 text-center">アカウント作成の確認</h3>
-                     
-                     <div className="space-y-4 text-sm text-gray-700">
-                         <div className="border-b pb-2">
-                             <p className="text-xs text-gray-500 mb-1">お名前</p>
-                             <p className="font-semibold text-lg">{pendingData.name}</p>
-                         </div>
-                         <div className="border-b pb-2">
-                             <p className="text-xs text-gray-500 mb-1">メールアドレス</p>
-                             <p className="font-semibold text-lg">{pendingData.email}</p>
-                         </div>
-                         <div className="border-b pb-2">
-                             <p className="text-xs text-gray-500 mb-1">パスワード</p>
-                             {/* Display Password explicitly in confirmation */}
-                             <p className="font-semibold text-lg tracking-widest">{pendingData.password}</p>
-                         </div>
-                     </div>
-     
-                     <p className="mt-6 text-xs text-red-500 text-center">
-                         ※内容に間違いがないかご確認ください
-                     </p>
-     
-                     <div className="mt-6 flex flex-col space-y-3">
-                         <button
-                             onClick={handleFinalSubmit}
-                             className="w-full bg-[#1E90FF] text-white font-bold py-3 rounded-lg hover:bg-blue-600 transition-colors shadow-md"
-                         >
-                             この内容でアカウントを作成する
-                         </button>
-                         <button
-                             onClick={() => setIsConfirmOpen(false)}
-                             className="w-full bg-gray-200 text-gray-700 font-bold py-3 rounded-lg hover:bg-gray-300 transition-colors"
-                         >
-                             キャンセル
-                         </button>
-                     </div>
-                 </div>
-             </div>
+                <Dialog
+                    title="アカウント作成の確認"
+                    titleClassName="mb-6 text-center"
+                    className="max-w-md"
+                    onClose={() => setIsConfirmOpen(false)}
+                    isCloseDisabled={isRegistering}
+                >
+                    <div className="space-y-4 text-sm text-gray-700">
+                        <div className="border-b pb-2">
+                            <p className="text-xs text-gray-500 mb-1">お名前</p>
+                            <p className="font-semibold text-lg">{pendingData.name}</p>
+                        </div>
+                        <div className="border-b pb-2">
+                            <p className="text-xs text-gray-500 mb-1">メールアドレス</p>
+                            <p className="font-semibold text-lg">{pendingData.email}</p>
+                        </div>
+                        <div className="border-b pb-2">
+                            <p className="text-xs text-gray-500 mb-1">パスワード</p>
+                            {/* Display Password explicitly in confirmation */}
+                            <p className="font-semibold text-lg tracking-widest">{pendingData.password}</p>
+                        </div>
+                    </div>
+
+                    <p className="mt-6 text-xs text-red-700 text-center">
+                        ※内容に間違いがないかご確認ください
+                    </p>
+
+                    <div className="mt-6 flex flex-col space-y-3">
+                        <Button type="button"
+                            onClick={handleFinalSubmit} disabled={isRegistering}
+                            variant="ghost" className={AUTH_BUTTON.primary}
+                        >
+                            {isRegistering ? '作成中...' : 'この内容でアカウントを作成する'}
+                        </Button>
+                        <Button type="button"
+                            onClick={() => setIsConfirmOpen(false)} disabled={isRegistering}
+                            variant="ghost" className={AUTH_BUTTON.secondary}
+                        >
+                            キャンセル
+                        </Button>
+                    </div>
+                </Dialog>
             )}
         </div>
     );
 };
 
-// Simple Modal Component
+type DialogProps = {
+    title: string;
+    titleClassName?: string;
+    className?: string;
+    onClose: () => void;
+    isCloseDisabled?: boolean;
+    children: React.ReactNode;
+};
+
+/** 画面に重ねる枠。フォーカスを中にとどめ、× か Esc キーで閉じる。 */
+const Dialog: React.FC<DialogProps> = ({ title, titleClassName = '', className = '', onClose, isCloseDisabled = false, children }) => {
+    const titleId = useId();
+    return (
+        <div
+            className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 px-4"
+            onKeyDown={(e) => { if (e.key === 'Escape' && !isCloseDisabled) onClose(); }}
+        >
+            <FocusLock returnFocus className="flex w-full justify-center">
+                <div role="dialog" aria-modal="true" aria-labelledby={titleId} className={`relative w-full rounded-lg bg-white p-6 shadow-2xl ${className}`}>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        className="absolute top-1.5 right-1.5 size-11 border-0 text-gray-500 hover:bg-transparent hover:text-black"
+                        onClick={onClose}
+                        disabled={isCloseDisabled}
+                        aria-label="閉じる"
+                    >
+                        <X className="size-5" aria-hidden="true" />
+                    </Button>
+                    <h3 id={titleId} className={`text-xl font-bold ${titleClassName}`}>{title}</h3>
+                    {children}
+                </div>
+            </FocusLock>
+        </div>
+    );
+};
+
 const Modal: React.FC<{ isOpen: boolean; onClose: () => void; title: string; children: React.ReactNode }> = ({ isOpen, onClose, title, children }) => {
     if (!isOpen) return null;
     return (
-        <div className="fixed inset-0 z-modal flex items-center justify-center bg-black/50 px-4">
-            <div className="bg-white rounded-lg p-6 max-w-lg w-full shadow-2xl relative">
-                <button onClick={onClose} className="absolute top-4 right-4 text-gray-500 hover:text-black">
-                    ✕
-                </button>
-                <h3 className="text-xl font-bold mb-4">{title}</h3>
-                <div className="text-sm text-gray-700 max-h-60 overflow-y-auto">
-                    {children}
-                </div>
-                <div className="mt-6 flex justify-end">
-                    <button
-                        onClick={onClose}
-                        className="bg-[#1E90FF] text-white px-4 py-2 rounded hover:bg-blue-600 transition-colors"
-                    >
-                        閉じる
-                    </button>
-                </div>
+        <Dialog title={title} titleClassName="mb-4" className="max-w-lg" onClose={onClose}>
+            <div className="text-sm text-gray-700 max-h-60 overflow-y-auto">
+                {children}
             </div>
-        </div>
+            <div className="mt-6 flex justify-end">
+                <Button type="button" variant="ghost" className={`${AUTH_BUTTON.primary} w-auto py-2.5 font-normal shadow-none`} onClick={onClose}>
+                    閉じる
+                </Button>
+            </div>
+        </Dialog>
     );
 };
 

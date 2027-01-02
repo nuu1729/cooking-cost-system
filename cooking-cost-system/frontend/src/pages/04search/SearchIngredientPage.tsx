@@ -245,7 +245,7 @@ const SearchIngredientPage: React.FC = () => {
                                             <span className="text-sm font-bold text-gray-500">g</span>
                                         </div>
                                         {isPieceToGramInvalid && (
-                                            <p id="piece-to-gram-error" className="text-red-500 text-xs font-bold mt-1.5 ml-1 flex items-center gap-1">
+                                            <p id="piece-to-gram-error" className="text-red-700 text-xs font-bold mt-1.5 ml-1 flex items-center gap-1">
                                                 <span aria-hidden="true">⚠</span>
                                                 <span>グラム数を入力してください</span>
                                             </p>
